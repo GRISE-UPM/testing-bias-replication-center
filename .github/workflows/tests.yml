@@ -1,0 +1,54 @@
+name: tests
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v5
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: |
+            frontend/package-lock.json
+            e2e/package-lock.json
+      - name: Install backend dependencies
+        run: pip install -r backend/requirements.txt
+      - name: Backend tests
+        run: python -m pytest
+        working-directory: backend
+      - name: Install frontend dependencies
+        run: npm ci
+        working-directory: frontend
+      - name: Frontend unit tests
+        run: npm test -- --watch=false
+        working-directory: frontend
+      - name: Install end-to-end test dependencies
+        run: npm ci
+        working-directory: e2e
+      - name: Check the types of the end-to-end tests
+        run: npm run typecheck
+        working-directory: e2e
+      - name: Install browser
+        run: npx playwright install --with-deps chromium
+        working-directory: e2e
+      - name: End-to-end tests
+        run: npm run e2e
+        working-directory: e2e
+      - uses: actions/upload-artifact@v5
+        if: failure()
+        with:
+          name: playwright-report
+          path: e2e/playwright-report

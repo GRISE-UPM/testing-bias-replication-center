@@ -27,6 +27,15 @@ describe('Landing', () => {
     expect(text(el, 'institutions')).toBe('3');
   });
 
+  it('shows no dashboard when there are no replications', async () => {
+    const fixture = TestBed.createComponent(Landing);
+    http.expectOne('/api/stats').flush({ experiments: 0, subjects: 0, institutions: 0 });
+    await fixture.whenStable();
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelector('[data-testid="dashboard"]')).toBeNull();
+    expect(el.querySelector('[role="alert"]')).toBeNull();
+  });
+
   it('shows a notice when the figures cannot be loaded', async () => {
     const fixture = TestBed.createComponent(Landing);
     http.expectOne('/api/stats').flush('boom', { status: 500, statusText: 'Server Error' });
