@@ -1,6 +1,6 @@
 # Non-functional requirements
 
-- <a id="nfr-authentication"></a>[nfr-authentication] The system shall require researchers (see [c-researcher](https://github.com/GRISE-UPM/testing-bias-replication-centrer/blob/main/docs/CONCEPTS.md#c-researcher)) to register using an external identity provider, such as Google. After registration, the interested researchers (see [c-interested-researcher](https://github.com/GRISE-UPM/testing-bias-replication-centrer/blob/main/docs/CONCEPTS.md#c-interested-researcher)) shall receive a confirmation email and a drop-out link. See [D6](https://github.com/GRISE-UPM/testing-bias-replication-centrer/blob/main/docs/ARCHITECTURE.md#d6).
+- <a id="nfr-registration"></a>[nfr-registration] The system shall require researchers (see [c-researcher](https://github.com/GRISE-UPM/testing-bias-replication-centrer/blob/main/docs/CONCEPTS.md#c-researcher)) to register using an external identity provider, such as Google, to become interested researchers (see [c-interested-researcher](https://github.com/GRISE-UPM/testing-bias-replication-centrer/blob/main/docs/CONCEPTS.md#c-interested-researcher)). After registration, the interested researcher shall receive a confirmation email and a drop-out link. See [D6](https://github.com/GRISE-UPM/testing-bias-replication-centrer/blob/main/docs/ARCHITECTURE.md#d6).
 
 - <a id="nfr-participation"></a>[nfr-participation] Request for participation shall be validated by an organizer (see [c-organizer](https://github.com/GRISE-UPM/testing-bias-replication-centrer/blob/main/docs/CONCEPTS.md#c-organizer)).
 
@@ -10,7 +10,7 @@
 
 - <a id="nfr-confidentiality"></a>[nfr-confidentiality] The system shall not request, receive or store credentials or API keys of participant researchers (see [c-participant-researcher](https://github.com/GRISE-UPM/testing-bias-replication-centrer/blob/main/docs/CONCEPTS.md#c-participant-researcher)).
 
-- <a id="nfr-secrets-management"></a>[nfr-secrets-management] Credentials of the organizers (see [c-organizer](https://github.com/GRISE-UPM/testing-bias-replication-centrer/blob/main/docs/CONCEPTS.md#c-organizer)), such as the GitHub access token, shall be stored in AWS Secrets Manager.
+- <a id="nfr-secrets-management"></a>[nfr-secrets-management] Credentials that the system uses to act on the organizers' GitHub account, such as the GitHub access token, shall be stored in AWS Secrets Manager.
 
 - <a id="nfr-authorization"></a>[nfr-authorization] Only the participant researchers of a replication (see [c-participant-researcher](https://github.com/GRISE-UPM/testing-bias-replication-centrer/blob/main/docs/CONCEPTS.md#c-participant-researcher)) can modify its results (see [c-replication-result](https://github.com/GRISE-UPM/testing-bias-replication-centrer/blob/main/docs/CONCEPTS.md#c-replication-result)).
 

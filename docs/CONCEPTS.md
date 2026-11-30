@@ -1,12 +1,12 @@
 # Concepts
 
-- <a id="c-organizer"></a>**Organizer**: UPM and ESPE researchers who launch and manage the research project.
+- <a id="c-organizer"></a>**Organizer**: UPM and ESPE researchers who launch and manage the research project. They are participant researchers (see [c-participant-researcher](https://github.com/GRISE-UPM/testing-bias-replication-centrer/blob/main/docs/CONCEPTS.md#c-participant-researcher)) with the `organizer` role in Amazon Cognito (see [D6](https://github.com/GRISE-UPM/testing-bias-replication-centrer/blob/main/docs/ARCHITECTURE.md#d6)).
 
-- <a id="c-researcher"></a>**Researcher**: Any visitor of the portal. They can only access  the landing page.
+- <a id="c-researcher"></a>**Researcher**: Any unauthenticated visitor of the portal. They can only access the landing page.
 
-- <a id="c-interested-researcher"></a>**Interested researcher**: Any authenticated user of the portal (see [nfr-authentication](https://github.com/GRISE-UPM/testing-bias-replication-centrer/blob/main/docs/NON-FUNCTIONAL-REQUIREMENTS.md#nfr-authentication)). We assume that they are researchers, but they may also be simply casual visitors. They shall not be able to access detailed data or artifacts: the portal does not show them the location of the replication repositories (see [c-replication-repository](https://github.com/GRISE-UPM/testing-bias-replication-centrer/blob/main/docs/CONCEPTS.md#c-replication-repository)).
+- <a id="c-interested-researcher"></a>**Interested researcher**: Any registered and authenticated user of the portal (see [nfr-registration](https://github.com/GRISE-UPM/testing-bias-replication-centrer/blob/main/docs/NON-FUNCTIONAL-REQUIREMENTS.md#nfr-registration)). We assume that they are researchers, but they may also be simply casual visitors. They shall not be able to access detailed data or artifacts: the portal does not show them the location of the replication repositories (see [c-replication-repository](https://github.com/GRISE-UPM/testing-bias-replication-centrer/blob/main/docs/CONCEPTS.md#c-replication-repository)).
 
-- <a id="c-participant-researcher"></a>**Participant researchers**: Any external researcher that joins the project. Participation requests shall be validated (see [nfr-participation](https://github.com/GRISE-UPM/testing-bias-replication-centrer/blob/main/docs/NON-FUNCTIONAL-REQUIREMENTS.md#nfr-participation)).
+- <a id="c-participant-researcher"></a>**Participant researchers**: Any researcher that joins the project. Participation requests shall be validated (see [nfr-participation](https://github.com/GRISE-UPM/testing-bias-replication-centrer/blob/main/docs/NON-FUNCTIONAL-REQUIREMENTS.md#nfr-participation)).
 
 - <a id="c-replication-material"></a>**Replication materials**: Documents, code and scripts needed to conduct or analyze a replication.
 
