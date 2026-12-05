@@ -1,7 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
-import { User as OidcUser, UserManager, WebStorageStateStore } from 'oidc-client-ts';
+import { User as OidcUser, UserManager, UserManagerSettings, WebStorageStateStore } from 'oidc-client-ts';
 
 export type Role = 'interested' | 'participant' | 'organizer';
 export interface SessionUser {
@@ -51,6 +51,20 @@ export class AuthService {
     return this.manager ? this.manager.signinRedirect() : Promise.resolve();
   }
 
+  /**
+   * Redirects to the sign-up page of the Cognito Hosted UI (#24). After registering, Cognito
+   * returns to the portal like after logging in, so the same callback completes the session.
+   */
+  register(): Promise<void> {
+    if (this.config.mode !== 'cognito') return Promise.resolve();
+    const { issuer, domain } = this.config;
+    const signUp = new UserManager({
+      ...this.settings(this.config),
+      metadata: { issuer, authorization_endpoint: `${domain}/signup` },
+    });
+    return signUp.signinRedirect();
+  }
+
   logout(): void {
     this.clearSession();
     if (this.manager && this.config.mode === 'cognito') {
@@ -62,8 +76,9 @@ export class AuthService {
     }
   }
 
-  private async initCognito(c: Extract<AuthConfig, { mode: 'cognito' }>): Promise<void> {
-    this.manager = new UserManager({
+  /** Client settings shared by logging in and registering. */
+  private settings(c: Extract<AuthConfig, { mode: 'cognito' }>): UserManagerSettings {
+    return {
       authority: c.issuer,
       client_id: c.clientId,
       redirect_uri: window.location.origin, // must equal the callback URL registered in the App Client (no trailing slash)
@@ -71,7 +86,11 @@ export class AuthService {
       scope: 'openid email profile',
       userStore: new WebStorageStateStore({ store: window.localStorage }),
       automaticSilentRenew: true,
-    });
+    };
+  }
+
+  private async initCognito(c: Extract<AuthConfig, { mode: 'cognito' }>): Promise<void> {
+    this.manager = new UserManager(this.settings(c));
     this.manager.events.addUserLoaded((u) => {
       this.token = u.access_token;
     });

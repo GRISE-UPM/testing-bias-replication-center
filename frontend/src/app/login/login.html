@@ -3,6 +3,8 @@
   @if (auth.mode() === 'cognito') {
     <p>Sign in with your account. You will be taken to the Amazon Cognito sign-in page.</p>
     <button type="button" (click)="signIn()">Sign in</button>
+    <p>Don't have an account yet?</p>
+    <button type="button" (click)="register()">Register</button>
   } @else {
     <p class="error" role="alert">Sign-in is not available: the backend has no authentication configured.</p>
   }

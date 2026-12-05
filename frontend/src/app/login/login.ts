@@ -9,6 +9,10 @@ import { AuthService } from '../auth/auth.service';
 export class Login {
   protected readonly auth = inject(AuthService);
 
+  protected register(): void {
+    void this.auth.register();
+  }
+
   protected signIn(): void {
     void this.auth.login();
   }
