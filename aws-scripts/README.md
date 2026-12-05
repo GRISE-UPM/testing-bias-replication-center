@@ -27,6 +27,6 @@ Los IDs generados quedan en `aws-scripts/cognito.generated.env` (ignorado por gi
    (llega un codigo de verificacion).
 5. Para ser organizador: `./aws-scripts/cognito.sh organizer tu@correo.com`, cerrar sesion y volver a entrar.
 
-Roles: grupo `organizer` → organizador; grupo `participant` o solicitud aprobada → participante;
+Roles: grupo `organizer` → organizador; grupo `participant` → participante;
 cualquier otro usuario autenticado → investigador interesado.
 Si el Learner Lab se reinicia y cambia de cuenta, hay que ejecutar `delete` (si aplica) y `create` de nuevo.

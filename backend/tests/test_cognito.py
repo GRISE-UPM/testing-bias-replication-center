@@ -5,13 +5,11 @@ import time
 import jwt
 import pytest
 from cryptography.hazmat.primitives.asymmetric import rsa
+from fastapi import Depends, FastAPI
 from fastapi.testclient import TestClient
-from sqlalchemy import create_engine
-from sqlalchemy.orm import sessionmaker
-from sqlalchemy.pool import StaticPool
 
-from app import cognito, models
-from app.database import Base, get_db
+from app import cognito
+from app.auth import Role, require_role
 from app.main import app
 
 REGION, POOL, CLIENT = "us-east-1", "us-east-1_TEST", "client123"
@@ -31,18 +29,9 @@ def cognito_mode(monkeypatch):
     monkeypatch.setattr(cognito, "email_for", lambda token, sub: EMAILS.get(sub, "ana@uni.org"))
     cognito._email_cache.clear()
     EMAILS.clear()
-    engine = create_engine("sqlite://", connect_args={"check_same_thread": False}, poolclass=StaticPool)
-    Base.metadata.create_all(engine)
-    SessionLocal.configure(bind=engine)
-    session = SessionLocal()
-    app.dependency_overrides[get_db] = lambda: session
-    yield
-    app.dependency_overrides.clear()
-    session.close()
 
 
 EMAILS: dict[str, str] = {}
-SessionLocal = sessionmaker()
 
 
 def token(key=KEY, **overrides):
@@ -109,30 +98,17 @@ def test_participant_group_gives_participant_role():
     assert r.json()["role"] == "participant"
 
 
-def test_approved_request_gives_participant_role():
-    with SessionLocal() as db:
-        db.add(models.ParticipationRequest(email="ana@uni.org", message="hi", status="approved"))
-        db.commit()
-    assert client.get("/api/me", headers=bearer()).json()["role"] == "participant"
-
-
-def test_pending_request_stays_interested():
-    with SessionLocal() as db:
-        db.add(models.ParticipationRequest(email="ana@uni.org", message="hi", status="pending"))
-        db.commit()
-    assert client.get("/api/me", headers=bearer()).json()["role"] == "interested"
-
-
 def test_dev_header_is_ignored_in_cognito_mode():
     r = client.get("/api/me", headers={"X-Dev-User": "a@b.org:organizer"})
     assert r.status_code == 401
 
 
 def test_endpoints_enforce_roles_with_cognito_identity():
-    h = bearer()
-    assert client.get("/api/participation-requests", headers=h).status_code == 403
-    h = bearer(**{"cognito:groups": ["organizer"]})
-    assert client.get("/api/participation-requests", headers=h).status_code == 200
+    organizers_only = FastAPI()
+    organizers_only.get("/x", dependencies=[Depends(require_role(Role.ORGANIZER))])(lambda: {})
+    c = TestClient(organizers_only)
+    assert c.get("/x", headers=bearer()).status_code == 403
+    assert c.get("/x", headers=bearer(**{"cognito:groups": ["organizer"]})).status_code == 200
 
 
 def test_auth_config_is_public_and_has_no_secrets():
@@ -145,9 +121,9 @@ def test_auth_config_is_public_and_has_no_secrets():
     }
 
 
-def test_auth_config_in_dev_mode(monkeypatch):
+def test_auth_config_is_off_in_any_other_mode(monkeypatch):
     monkeypatch.setenv("AUTH_MODE", "dev")
-    assert client.get("/api/auth-config").json() == {"mode": "dev"}
+    assert client.get("/api/auth-config").json() == {"mode": "off"}
 
 
 def test_missing_configuration_rejects_everything(monkeypatch):

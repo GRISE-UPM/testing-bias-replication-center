@@ -8,13 +8,10 @@ from app import mail
 from app.database import Base, get_db
 from app.main import app
 from app.models import Demo, ExperimentDetails, Paper
-
-H = {"X-Dev-User": "ana@uni.org:interested"}
-
+from tests.helpers import sign_in
 
 @pytest.fixture()
-def db(monkeypatch):
-    monkeypatch.setenv("AUTH_MODE", "dev")
+def db():
     engine = create_engine("sqlite://", connect_args={"check_same_thread": False}, poolclass=StaticPool)
     Base.metadata.create_all(engine)
     session = sessionmaker(bind=engine)()
@@ -43,8 +40,9 @@ def test_visitor_cannot_see_details(db):
 
 
 def test_interested_researcher_sees_details_with_newest_paper_first(db):
+    sign_in(app)
     publish(db)
-    r = TestClient(app).get("/api/experiment", headers=H)
+    r = TestClient(app).get("/api/experiment")
     assert r.status_code == 200
     body = r.json()
     assert body["title"] == "T"
@@ -53,18 +51,21 @@ def test_interested_researcher_sees_details_with_newest_paper_first(db):
 
 
 def test_response_has_no_code_data_or_repository_fields(db):
+    sign_in(app)
     publish(db)
-    body = TestClient(app).get("/api/experiment", headers=H).json()
+    body = TestClient(app).get("/api/experiment").json()
     assert set(body) == {"title", "summary", "description", "papers", "demos"}
 
 
 def test_404_when_not_published(db):
-    assert TestClient(app).get("/api/experiment", headers=H).status_code == 404
+    sign_in(app)
+    assert TestClient(app).get("/api/experiment").status_code == 404
 
 
 def test_email_goes_to_the_users_own_address(db):
+    sign_in(app)
     publish(db)
-    r = TestClient(app).post("/api/experiment/email", headers=H)
+    r = TestClient(app).post("/api/experiment/email")
     assert r.status_code == 202
     assert len(mail.outbox) == 1
     msg = mail.outbox[0]

@@ -1,0 +1,30 @@
+"""Backend of the end-to-end tests, with a substitute for Amazon Cognito.
+
+The application has no development login. This launcher replaces the dependency that
+identifies the user, so that the substitute exists only in the tests.
+It accepts the token ``e2e:<email>:<role>`` and listens only on this computer.
+"""
+import os
+import sys
+
+import uvicorn
+from fastapi import Request
+
+from app.auth import Role, User, current_user
+from app.main import app
+
+
+def e2e_user(request: Request) -> User | None:
+    scheme, _, token = request.headers.get("Authorization", "").partition(" ")
+    parts = token.split(":")
+    if scheme != "Bearer" or len(parts) != 3 or parts[0] != "e2e":
+        return None
+    return User(email=parts[1], role=Role[parts[2].upper()])
+
+
+if __name__ == "__main__":
+    # Refuse to run against a database that was not chosen explicitly.
+    if not os.getenv("DATABASE_URL"):
+        sys.exit("DATABASE_URL must be set.")
+    app.dependency_overrides[current_user] = e2e_user
+    uvicorn.run(app, host="127.0.0.1", port=int(sys.argv[1]))

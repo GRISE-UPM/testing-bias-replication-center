@@ -15,7 +15,7 @@ app = FastAPI(title="Replication Center API")
 app.add_middleware(
     CORSMiddleware,
     allow_origins=os.getenv("CORS_ORIGINS", "http://localhost:4200").split(","),
-    allow_methods=["GET"],
+    allow_methods=["GET", "POST"],
     allow_headers=["*"],
 )
 
@@ -55,7 +55,7 @@ def auth_config():
             "clientId": cfg.client_id,
             "domain": cfg.domain,
         }
-    return {"mode": "dev" if mode == "dev" else "off"}
+    return {"mode": "off"}
 
 
 @app.get("/api/me", response_model=MeResponse)

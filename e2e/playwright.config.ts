@@ -2,6 +2,7 @@ import { defineConfig, devices } from '@playwright/test';
 import {
   BACKEND_DIR,
   BACKEND_PORT,
+  COGNITO,
   DATABASE_URL,
   FRONTEND_DIR,
   FRONTEND_PORT,
@@ -21,9 +22,17 @@ export default defineConfig({
   projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
   webServer: [
     {
-      command: `"${PYTHON}" -m uvicorn app.main:app --port ${BACKEND_PORT}`,
-      cwd: BACKEND_DIR,
-      env: { DATABASE_URL },
+      command: `"${PYTHON}" e2e_server.py ${BACKEND_PORT}`,
+      cwd: __dirname,
+      env: {
+        DATABASE_URL,
+        PYTHONPATH: BACKEND_DIR,
+        AUTH_MODE: 'cognito',
+        COGNITO_REGION: COGNITO.region,
+        COGNITO_USER_POOL_ID: COGNITO.userPoolId,
+        COGNITO_CLIENT_ID: COGNITO.clientId,
+        COGNITO_DOMAIN: COGNITO.domain,
+      },
       url: `http://localhost:${BACKEND_PORT}/api/health`,
       reuseExistingServer: false,
     },

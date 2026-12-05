@@ -13,7 +13,7 @@ Backend (http://localhost:8000):
 cd backend
 pip install -r requirements.txt
 python -m app.seed        # loads SAMPLE data, not real project data
-set AUTH_MODE=dev         # Windows (Linux/macOS: export AUTH_MODE=dev). TEMPORARY login, development only
+export AUTH_MODE=cognito  # optional, needed to log in (Windows CMD: set AUTH_MODE=cognito); see Authentication
 python -m uvicorn app.main:app --port 8000
 python -m pytest          # tests
 ```
@@ -43,4 +43,4 @@ If the Python command is not `python`, set the `PYTHON` environment variable.
 - [#1](https://github.com/GRISE-UPM/testing-bias-replication-center/issues/1) Experiment details for interested researchers (`GET /api/experiment`, `POST /api/experiment/email`). The email is only logged until Amazon SES is integrated.
 
 ## Authentication
-Authentication uses Amazon Cognito (decision D6): the SPA signs in at the Cognito Hosted UI (authorization code + PKCE) and the API validates the Access Token (`AUTH_MODE=cognito`; see `aws-scripts/README.md`). For work without AWS, `AUTH_MODE=dev` lets the backend identify the user from the `X-Dev-User: email:role` header (roles: `interested`, `participant`, `organizer`). Without that variable nobody is authenticated. Never enable it in a deployed environment.
+Authentication uses Amazon Cognito (decision D6): the SPA signs in at the Cognito Hosted UI (authorization code + PKCE) and the API validates the Access Token (`AUTH_MODE=cognito`; see `aws-scripts/README.md`). Without that variable nobody is authenticated. There is no development login: backend tests substitute the user, and the end-to-end tests start the backend with their own substitute for Cognito (`e2e/e2e_server.py`).
