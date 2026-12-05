@@ -36,11 +36,14 @@ describe('Landing', () => {
     expect(el.querySelector('[role="alert"]')).toBeNull();
   });
 
-  it('shows a notice when the figures cannot be loaded', async () => {
+  it('shows no dashboard and no error when the figures cannot be loaded', async () => {
     const fixture = TestBed.createComponent(Landing);
     http.expectOne('/api/stats').flush('boom', { status: 500, statusText: 'Server Error' });
     await fixture.whenStable();
-    expect((fixture.nativeElement as HTMLElement).querySelector('[role="alert"]')).toBeTruthy();
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelector('[data-testid="dashboard"]')).toBeNull();
+    expect(el.querySelector('[role="alert"]')).toBeNull();
+    expect(el.textContent).not.toContain('Loading project figures');
   });
 
   it('does not require authentication to request the figures', () => {

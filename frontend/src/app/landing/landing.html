@@ -26,8 +26,6 @@
       </dl>
     </section>
   }
-} @else if (failed()) {
-  <p class="notice" role="alert">The project figures are not available right now.</p>
-} @else {
+} @else if (!failed()) {
   <p class="notice">Loading project figures…</p>
 }
