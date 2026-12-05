@@ -5,6 +5,7 @@ Web portal for the UPM–ESPE project on replicating software engineering experi
 ## Structure
 - `backend/`: Python API (FastAPI, SQLAlchemy; SQLite while developing, PostgreSQL later through `DATABASE_URL`).
 - `frontend/`: Angular application.
+- `e2e/`: end-to-end tests (Playwright).
 
 ## Run locally
 Backend (http://localhost:8000):
@@ -23,6 +24,19 @@ npm install
 npm start
 npm test
 ```
+
+## End-to-end tests
+They check the acceptance criteria of the user stories in a real browser. Playwright starts its own backend (port 8001) and frontend (port 4201) with a separate database (`e2e/e2e.db`), so development data are not touched. They also run in GitHub Actions on every pull request.
+
+With the backend dependencies installed in the active Python environment:
+```
+(cd frontend && npm ci)
+cd e2e
+npm ci
+npx playwright install chromium   # only the first time
+npm run e2e                       # add -- --ui for the interactive mode
+```
+If the Python command is not `python`, set the `PYTHON` environment variable.
 
 ## Implemented stories
 - [#3](https://github.com/GRISE-UPM/testing-bias-replication-center/issues/3) Simplified dashboard on the landing page (`GET /api/stats`, no authentication).

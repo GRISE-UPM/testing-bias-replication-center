@@ -1,0 +1,32 @@
+import { execFileSync } from 'node:child_process';
+import { BACKEND_DIR, DATABASE_URL, PYTHON } from './environment';
+
+export interface Replication {
+  title: string;
+  institution: string;
+  subjects: number;
+}
+
+/** Initial data of the acceptance criteria. Names are distinctive so that leaks can be detected. */
+export const INITIAL: Replication[] = [
+  { title: 'Title-R1', institution: 'Institution-A', subjects: 10 },
+  { title: 'Title-R2', institution: 'Institution-A', subjects: 5 },
+  { title: 'Title-R3', institution: 'Institution-B', subjects: 7 },
+];
+
+function run(action: 'reset' | 'add' | 'break', rows: Replication[] = []): void {
+  execFileSync(PYTHON, ['e2e_data.py', action, JSON.stringify(rows)], {
+    cwd: __dirname,
+    // The script uses the models of the backend.
+    env: { ...process.env, DATABASE_URL, PYTHONPATH: BACKEND_DIR },
+    stdio: 'pipe',
+  });
+}
+
+/** Replaces all the replications of the portal. */
+export const resetData = (rows: Replication[]) => run('reset', rows);
+
+export const addData = (rows: Replication[]) => run('add', rows);
+
+/** Makes the figures unavailable by dropping the table. `resetData` repairs the database. */
+export const breakDatabase = () => run('break');
