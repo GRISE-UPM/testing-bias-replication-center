@@ -1,46 +1,13 @@
 # Replication Center
 
-Web portal for the UPM–ESPE project on replicating software engineering experiments. Architecture decisions, concepts and requirements are in [`docs/`](docs/).
+Web portal of the UPM–ESPE project on replicating software engineering experiments. It brings together, in one place, the information on the project and its replications for the researchers who follow or take part in it.
 
-## Structure
-- `backend/`: Python API (FastAPI, SQLAlchemy; SQLite while developing, PostgreSQL later through `DATABASE_URL`).
-- `frontend/`: Angular application.
-- `e2e/`: end-to-end tests (Playwright).
+## What you can do
+- **Anyone** can see the landing page with a summary of the project's replications.
+- **Register and log in** with an account managed by Amazon Cognito. Registering makes you an *interested researcher*.
+- **Interested researchers** see the list of replications and the details of the experiment.
 
-## Run locally
-Backend (http://localhost:8000):
-```
-cd backend
-pip install -r requirements.txt
-python -m app.seed        # loads SAMPLE data, not real project data
-export AUTH_MODE=cognito  # optional, needed to log in (Windows CMD: set AUTH_MODE=cognito); see Authentication
-python -m uvicorn app.main:app --port 8000
-python -m pytest          # tests
-```
-Frontend (http://localhost:4200, proxies `/api` to the backend):
-```
-cd frontend
-npm install
-npm start
-npm test
-```
+Other features, such as joining the project as a participant researcher, are being built.
 
-## End-to-end tests
-They check the acceptance criteria of the user stories in a real browser. Playwright starts its own backend (port 8001) and frontend (port 4201) with a separate database (`e2e/e2e.db`), so development data are not touched. They also run in GitHub Actions on every pull request.
-
-With the backend dependencies installed in the active Python environment:
-```
-(cd frontend && npm ci)
-cd e2e
-npm ci
-npx playwright install chromium   # only the first time
-npm run e2e                       # add -- --ui for the interactive mode
-```
-If the Python command is not `python`, set the `PYTHON` environment variable.
-
-## Implemented stories
-- [#3](https://github.com/GRISE-UPM/testing-bias-replication-center/issues/3) Simplified dashboard on the landing page (`GET /api/stats`, no authentication).
-- [#1](https://github.com/GRISE-UPM/testing-bias-replication-center/issues/1) Experiment details for interested researchers (`GET /api/experiment`, `POST /api/experiment/email`). The email is only logged until Amazon SES is integrated.
-
-## Authentication
-Authentication uses Amazon Cognito (decision D6): the SPA signs in at the Cognito Hosted UI (authorization code + PKCE) and the API validates the Access Token (`AUTH_MODE=cognito`; see `aws-scripts/README.md`). Without that variable nobody is authenticated. There is no development login: backend tests substitute the user, and the end-to-end tests start the backend with their own substitute for Cognito (`e2e/e2e_server.py`).
+## For developers
+How to run, test and set up the portal is in [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md). Concepts, requirements and architecture decisions are in [`docs/`](docs/).
