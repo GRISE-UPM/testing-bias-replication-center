@@ -14,7 +14,7 @@ export const INITIAL: Replication[] = [
   { title: 'Title-R3', institution: 'Institution-B', subjects: 7 },
 ];
 
-function run(action: 'reset' | 'add' | 'break', rows: Replication[] = []): void {
+function run(action: 'reset' | 'add' | 'break' | 'publish', rows: Replication[] = []): void {
   execFileSync(PYTHON, ['e2e_data.py', action, JSON.stringify(rows)], {
     cwd: __dirname,
     // The script uses the models of the backend.
@@ -27,6 +27,9 @@ function run(action: 'reset' | 'add' | 'break', rows: Replication[] = []): void 
 export const resetData = (rows: Replication[]) => run('reset', rows);
 
 export const addData = (rows: Replication[]) => run('add', rows);
+
+/** Publishes the details of a sample experiment. */
+export const publishExperiment = () => run('publish');
 
 /** Makes the figures unavailable by dropping the table. `resetData` repairs the database. */
 export const breakDatabase = () => run('break');

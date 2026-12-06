@@ -1,0 +1,4 @@
+.box { max-width: 26rem; padding-top: 2.5rem; }
+button { padding: 0.6rem 1rem; font: inherit; background: var(--accent); color: white; border: 0; border-radius: 0.5rem; cursor: pointer; }
+.error { color: #b3261e; }
+@media (prefers-color-scheme: dark) { .error { color: #ff8a80; } }
