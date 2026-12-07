@@ -1,4 +1,4 @@
-// Acceptance criteria of user story #3 (simplified dashboard).
+// Acceptance criteria of user story #3 (basic dashboard).
 import { Page, expect, test } from '@playwright/test';
 import { INITIAL, addData, breakDatabase, resetData } from '../data';
 
@@ -90,4 +90,14 @@ test('AC4: no dashboard and no error are shown when the figures are unavailable'
   await expect(page.getByRole('heading', { level: 1, name: 'Replication Center' })).toBeVisible();
   await expect(page.getByTestId('dashboard')).toHaveCount(0);
   await expect(page.getByRole('alert')).toHaveCount(0);
+});
+
+test('AC13: a researcher does not see the account area', async ({ page }) => {
+  resetData(INITIAL);
+
+  await openLandingPage(page);
+
+  await expect(page.getByRole('region', { name: 'Account area' })).toHaveCount(0);
+  await expect(page.getByText('@')).toHaveCount(0);
+  await expect(page.getByRole('link', { name: 'Log out' })).toHaveCount(0);
 });

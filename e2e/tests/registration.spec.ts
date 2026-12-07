@@ -2,24 +2,16 @@
 // AWS credentials and a real mailbox, so it is replaced by a substitute that answers like the real
 // one. These tests check the portal's side only; the sign-up form and the confirmation are checked by hand.
 import { expect, Page, test } from '@playwright/test';
+import { ISSUER, fakeMetadata, groupsOf } from '../auth';
 import { COGNITO } from '../environment';
 
-const ISSUER = `https://cognito-idp.${COGNITO.region}.amazonaws.com/${COGNITO.userPoolId}`;
 const ORIGIN = () => new URL(test.info().project.use.baseURL!).origin;
 
 const base64 = (o: object) => Buffer.from(JSON.stringify(o)).toString('base64url');
 
 /** Substitute for the Cognito pages and token endpoint used when registering. */
 async function fakeCognito(page: Page, email: string, role: string): Promise<void> {
-  await page.route(`${ISSUER}/.well-known/openid-configuration`, (route) =>
-    route.fulfill({
-      json: {
-        issuer: ISSUER,
-        authorization_endpoint: `${COGNITO.domain}/oauth2/authorize`,
-        token_endpoint: `${COGNITO.domain}/oauth2/token`,
-      },
-    }),
-  );
+  await fakeMetadata(page);
   // After the sign-up form, Cognito sends the browser back to the portal with an authorization code.
   await page.route(`${COGNITO.domain}/signup**`, (route) => {
     const state = new URL(route.request().url()).searchParams.get('state')!;
@@ -32,7 +24,7 @@ async function fakeCognito(page: Page, email: string, role: string): Promise<voi
     const now = Math.floor(Date.now() / 1000);
     const idToken = [
       base64({ alg: 'none' }),
-      base64({ iss: ISSUER, aud: COGNITO.clientId, sub: email, iat: now, exp: now + 3600 }),
+      base64({ iss: ISSUER, aud: COGNITO.clientId, sub: email, email, 'cognito:groups': groupsOf(role), iat: now, exp: now + 3600 }),
       '',
     ].join('.');
     return route.fulfill({
@@ -68,5 +60,5 @@ test('AC12: registering turns a researcher into an interested researcher', async
   await page.getByRole('button', { name: 'Register' }).click();
 
   await expect(page.getByText('eva@uni.org (interested)')).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Log out' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Log out' })).toBeVisible();
 });

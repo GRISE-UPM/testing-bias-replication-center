@@ -1,5 +1,6 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject, signal } from '@angular/core';
+import { Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { User as OidcUser, UserManager, UserManagerSettings, WebStorageStateStore } from 'oidc-client-ts';
 
@@ -16,11 +17,13 @@ export type AuthConfig =
 /**
  * Current session. The user signs in at the Amazon Cognito Hosted UI (authorization code + PKCE,
  * decision D6) and the Access Token is sent to the API as a Bearer token.
- * Components depend only on `user()`; the role always comes from the backend (`/api/me`).
+ * Components depend only on `user()`, built from the ID token (email and Cognito groups). The role
+ * is only used to choose what to show: the API checks the groups of the Access Token on every request.
  */
 @Injectable({ providedIn: 'root' })
 export class AuthService {
   private readonly http = inject(HttpClient);
+  private readonly router = inject(Router);
   private config: AuthConfig = { mode: 'off' };
   private manager: UserManager | null = null;
   private token: string | null = null;
@@ -91,10 +94,11 @@ export class AuthService {
 
   private async initCognito(c: Extract<AuthConfig, { mode: 'cognito' }>): Promise<void> {
     this.manager = new UserManager(this.settings(c));
-    this.manager.events.addUserLoaded((u) => {
-      this.token = u.access_token;
-    });
-    this.manager.events.addAccessTokenExpired(() => this.clearSession());
+    // Also runs after a silent renewal: the new ID token carries the current groups.
+    this.manager.events.addUserLoaded((u) => this.setSession(u));
+    this.manager.events.addAccessTokenExpired(() => this.endSession());
+    // The session can no longer be renewed, e.g. Cognito has disabled the user.
+    this.manager.events.addSilentRenewError(() => this.endSession());
     this.manager.events.addUserUnloaded(() => this.clearSession());
     try {
       let oidcUser: OidcUser | null | undefined;
@@ -106,12 +110,30 @@ export class AuthService {
         oidcUser = await this.manager.getUser();
       }
       if (oidcUser && !oidcUser.expired) {
-        this.token = oidcUser.access_token;
-        this.user.set(await firstValueFrom(this.http.get<SessionUser>('/api/me')));
+        this.setSession(oidcUser);
       }
     } catch {
       this.clearSession(); // invalid callback or backend refusal: stay signed out
     }
+  }
+
+  /** Remembers the Access Token and the user described by the ID token. */
+  private setSession(u: OidcUser): void {
+    const groups = (u.profile['cognito:groups'] as string[] | undefined) ?? [];
+    const role: Role = groups.includes('organizer') ? 'organizer' : groups.includes('participant') ? 'participant' : 'interested';
+    this.token = u.access_token;
+    this.user.set({ email: u.profile.email ?? u.profile.sub, role });
+  }
+
+  /**
+   * Ends a session that Cognito no longer accepts (renewal refused, token expired) or that the API
+   * has rejected: the user goes back to the landing page as a plain researcher.
+   */
+  endSession(): void {
+    if (!this.user()) return;
+    this.clearSession();
+    void this.manager?.removeUser();
+    void this.router.navigateByUrl('/');
   }
 
   private clearSession(): void {

@@ -54,14 +54,28 @@ describe('auth', () => {
       (auth as unknown as { token: string }).token = 'abc.def.ghi';
       const client = TestBed.inject(HttpClient);
 
-      client.get('/api/me').subscribe();
-      expect(http.expectOne('/api/me').request.headers.get('Authorization')).toBe('Bearer abc.def.ghi');
+      client.get('/api/experiment').subscribe();
+      expect(http.expectOne('/api/experiment').request.headers.get('Authorization')).toBe('Bearer abc.def.ghi');
 
       client.get('https://other.example/x').subscribe();
       expect(http.expectOne('https://other.example/x').request.headers.has('Authorization')).toBe(false);
 
       client.get('/api/auth-config').subscribe();
       expect(http.expectOne('/api/auth-config').request.headers.has('Authorization')).toBe(false);
+    });
+
+    it('ends the session when the API rejects the token', () => {
+      const router = TestBed.inject(Router);
+      const go = vi.spyOn(router, 'navigateByUrl').mockResolvedValue(true);
+      (auth as unknown as { token: string }).token = 'abc.def.ghi';
+      auth.user.set({ email: 'ana@uni.org', role: 'interested' });
+
+      TestBed.inject(HttpClient).get('/api/experiment').subscribe({ error: () => undefined });
+      http.expectOne('/api/experiment').flush('x', { status: 401, statusText: 'Unauthorized' });
+
+      expect(auth.user()).toBeNull();
+      expect(auth.accessToken()).toBeNull();
+      expect(go).toHaveBeenCalledWith('/');
     });
 
     it('guard sends visitors to the login page and lets users through', () => {

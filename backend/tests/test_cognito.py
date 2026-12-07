@@ -11,6 +11,7 @@ from fastapi.testclient import TestClient
 from app import cognito
 from app.auth import Role, require_role
 from app.main import app
+from tests.helpers import whoami_app
 
 REGION, POOL, CLIENT = "us-east-1", "us-east-1_TEST", "client123"
 ISSUER = f"https://cognito-idp.{REGION}.amazonaws.com/{POOL}"
@@ -53,16 +54,17 @@ def bearer(**kw):
 
 
 client = TestClient(app)
+who = TestClient(whoami_app())
 
 
 def test_valid_token_gives_interested_role():
-    r = client.get("/api/me", headers=bearer())
+    r = who.get("/whoami", headers=bearer())
     assert r.status_code == 200
     assert r.json() == {"email": "ana@uni.org", "role": "interested"}
 
 
 def test_missing_token_is_a_visitor():
-    assert client.get("/api/me").status_code == 401
+    assert who.get("/whoami").status_code == 401
 
 
 @pytest.mark.parametrize(
@@ -76,30 +78,30 @@ def test_missing_token_is_a_visitor():
     ],
 )
 def test_invalid_tokens_are_rejected(kw):
-    assert client.get("/api/me", headers=bearer(**kw)).status_code == 401
+    assert who.get("/whoami", headers=bearer(**kw)).status_code == 401
 
 
 def test_token_signed_with_another_key_is_rejected():
     h = {"Authorization": f"Bearer {token(key=OTHER_KEY)}"}
-    assert client.get("/api/me", headers=h).status_code == 401
+    assert who.get("/whoami", headers=h).status_code == 401
 
 
 def test_garbage_token_is_rejected():
-    assert client.get("/api/me", headers={"Authorization": "Bearer not-a-jwt"}).status_code == 401
+    assert who.get("/whoami", headers={"Authorization": "Bearer not-a-jwt"}).status_code == 401
 
 
 def test_organizer_group_gives_organizer_role():
-    r = client.get("/api/me", headers=bearer(**{"cognito:groups": ["organizer"]}))
+    r = who.get("/whoami", headers=bearer(**{"cognito:groups": ["organizer"]}))
     assert r.json()["role"] == "organizer"
 
 
 def test_participant_group_gives_participant_role():
-    r = client.get("/api/me", headers=bearer(**{"cognito:groups": ["participant"]}))
+    r = who.get("/whoami", headers=bearer(**{"cognito:groups": ["participant"]}))
     assert r.json()["role"] == "participant"
 
 
 def test_dev_header_is_ignored_in_cognito_mode():
-    r = client.get("/api/me", headers={"X-Dev-User": "a@b.org:organizer"})
+    r = who.get("/whoami", headers={"X-Dev-User": "a@b.org:organizer"})
     assert r.status_code == 401
 
 
@@ -129,5 +131,5 @@ def test_auth_config_is_off_in_any_other_mode(monkeypatch):
 def test_missing_configuration_rejects_everything(monkeypatch):
     monkeypatch.delenv("COGNITO_USER_POOL_ID")
     monkeypatch.setattr(cognito, "_ENV_FILE", cognito.Path("/nonexistent"))
-    assert client.get("/api/me", headers=bearer()).status_code == 401
+    assert who.get("/whoami", headers=bearer()).status_code == 401
     assert client.get("/api/auth-config").status_code == 503

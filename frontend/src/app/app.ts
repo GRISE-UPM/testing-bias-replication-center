@@ -12,7 +12,8 @@ export class App {
   protected readonly auth = inject(AuthService);
   private readonly router = inject(Router);
 
-  protected logout(): void {
+  protected logout(event: Event): void {
+    event.preventDefault();
     this.auth.logout();
     this.router.navigateByUrl('/');
   }
