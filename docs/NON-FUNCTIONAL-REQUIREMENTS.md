@@ -10,7 +10,7 @@
 
 - <a id="nfr-confidentiality"></a>[nfr-confidentiality] The system shall not request, receive or store credentials or API keys of participant researchers (see [c-participant-researcher](https://github.com/GRISE-UPM/testing-bias-replication-centrer/blob/main/docs/CONCEPTS.md#c-participant-researcher)).
 
-- <a id="nfr-secrets-management"></a>[nfr-secrets-management] Credentials that the system uses to act on the organizers' GitHub account, such as the GitHub access token, shall be stored in AWS Secrets Manager.
+- <a id="nfr-secrets-management"></a>[nfr-secrets-management] Credentials that the system uses to act on the organizers' GitHub account, such as the GitHub access token, and the credentials of the email account that sends its messages, shall be stored in AWS Secrets Manager.
 
 - <a id="nfr-authorization"></a>[nfr-authorization] Only the participant researchers of a replication (see [c-participant-researcher](https://github.com/GRISE-UPM/testing-bias-replication-centrer/blob/main/docs/CONCEPTS.md#c-participant-researcher)) can modify its results (see [c-replication-result](https://github.com/GRISE-UPM/testing-bias-replication-centrer/blob/main/docs/CONCEPTS.md#c-replication-result)).
 
