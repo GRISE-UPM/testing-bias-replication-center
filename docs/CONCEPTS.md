@@ -2,11 +2,23 @@
 
 - <a id="c-organizer"></a>**Organizer**: UPM and ESPE researchers who launch and manage the research project. They are participant researchers (see [c-participant-researcher](https://github.com/GRISE-UPM/testing-bias-replication-centrer/blob/main/docs/CONCEPTS.md#c-participant-researcher)) with the `organizer` role in Amazon Cognito (see [D6](https://github.com/GRISE-UPM/testing-bias-replication-centrer/blob/main/docs/ARCHITECTURE.md#d6)).
 
-- <a id="c-researcher"></a>**Researcher**: Any unauthenticated visitor of the portal. They can only access the landing page.
+- <a id="c-researcher"></a>**Researcher**: Any unauthenticated visitor of the portal. They can only access the landing page, which shows the basic dashboard (see [c-basic-dashboard](https://github.com/GRISE-UPM/testing-bias-replication-centrer/blob/main/docs/CONCEPTS.md#c-basic-dashboard)).
 
 - <a id="c-interested-researcher"></a>**Interested researcher**: Any registered and authenticated user of the portal (see [nfr-registration](https://github.com/GRISE-UPM/testing-bias-replication-centrer/blob/main/docs/NON-FUNCTIONAL-REQUIREMENTS.md#nfr-registration)). We assume that they are researchers, but they may also be simply casual visitors. They shall not be able to access detailed data or artifacts: the portal does not show them the location of the replication repositories (see [c-replication-repository](https://github.com/GRISE-UPM/testing-bias-replication-centrer/blob/main/docs/CONCEPTS.md#c-replication-repository)).
 
 - <a id="c-participant-researcher"></a>**Participant researchers**: Any researcher that joins the project. Participation requests shall be validated (see [nfr-participation](https://github.com/GRISE-UPM/testing-bias-replication-centrer/blob/main/docs/NON-FUNCTIONAL-REQUIREMENTS.md#nfr-participation)).
+
+- <a id="c-dashboard"></a>**Dashboard**: The landing page of the portal. It has four versions, one for each kind of user: the basic dashboard for researchers (see [c-researcher](https://github.com/GRISE-UPM/testing-bias-replication-centrer/blob/main/docs/CONCEPTS.md#c-researcher)), the simplified dashboard for interested researchers (see [c-interested-researcher](https://github.com/GRISE-UPM/testing-bias-replication-centrer/blob/main/docs/CONCEPTS.md#c-interested-researcher)), the detailed dashboard for participant researchers (see [c-participant-researcher](https://github.com/GRISE-UPM/testing-bias-replication-centrer/blob/main/docs/CONCEPTS.md#c-participant-researcher)) and the complete dashboard for organizers (see [c-organizer](https://github.com/GRISE-UPM/testing-bias-replication-centrer/blob/main/docs/CONCEPTS.md#c-organizer)). A user who logs out sees the basic dashboard again, as any other researcher.
+
+- <a id="c-basic-dashboard"></a>**Basic dashboard**: Dashboard for researchers (see [c-researcher](https://github.com/GRISE-UPM/testing-bias-replication-centrer/blob/main/docs/CONCEPTS.md#c-researcher)). It shows only the number of experiments, subjects and participant institutions.
+
+- <a id="c-simplified-dashboard"></a>**Simplified dashboard**: Dashboard for interested researchers (see [c-interested-researcher](https://github.com/GRISE-UPM/testing-bias-replication-centrer/blob/main/docs/CONCEPTS.md#c-interested-researcher)). It lists the replications, showing the title, institution and number of subjects of each one. It does not include replication materials, results or repository locations.
+
+- <a id="c-detailed-dashboard"></a>**Detailed dashboard**: Dashboard for participant researchers (see [c-participant-researcher](https://github.com/GRISE-UPM/testing-bias-replication-centrer/blob/main/docs/CONCEPTS.md#c-participant-researcher)) who are not organizers. It shows the details of their own replications.
+
+- <a id="c-complete-dashboard"></a>**Complete dashboard**: Dashboard for organizers (see [c-organizer](https://github.com/GRISE-UPM/testing-bias-replication-centrer/blob/main/docs/CONCEPTS.md#c-organizer)). It shows the details of all replications, a meta-analysis and its supporting data.
+
+- <a id="c-account-area"></a>**Account area**: Area at the top right of every page of the portal, shown only to users who are logged in. It shows the user's id (their email, taken from the ID token), their role and the log-out link. Researchers (see [c-researcher](https://github.com/GRISE-UPM/testing-bias-replication-centrer/blob/main/docs/CONCEPTS.md#c-researcher)) do not see it.
 
 - <a id="c-replication-material"></a>**Replication materials**: Documents, code and scripts needed to conduct or analyze a replication.
 

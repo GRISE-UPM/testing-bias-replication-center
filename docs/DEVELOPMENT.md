@@ -31,5 +31,5 @@ npm test
 Authentication uses Amazon Cognito (decision D6): the SPA signs in at the Cognito Hosted UI (authorization code + PKCE) and the API validates the Access Token (`AUTH_MODE=cognito`; see `aws-scripts/README.md`). Without that variable nobody is authenticated. There is no development login: backend tests substitute the user, and the end-to-end tests start the backend with their own substitute for Cognito (`e2e/e2e_server.py`).
 
 ## Implemented stories
-- [#3](https://github.com/GRISE-UPM/testing-bias-replication-center/issues/3) Simplified dashboard on the landing page (`GET /api/stats`, no authentication).
+- [#3](https://github.com/GRISE-UPM/testing-bias-replication-center/issues/3) Basic dashboard on the landing page (`GET /api/stats`, no authentication).
 - [#1](https://github.com/GRISE-UPM/testing-bias-replication-center/issues/1) Experiment details for interested researchers (`GET /api/experiment`, `POST /api/experiment/email`). The email is only logged until Amazon SES is integrated.
