@@ -21,7 +21,6 @@ Amazon Cognito (decision D6) cannot be used in the automated tests: it needs AWS
 | Criteria | Issue | Checked automatically | Checked by hand |
 |---|---|---|---|
 | AC11, AC12 | #24 | "Register" opens the sign-up page with the right parameters; returning from Cognito leaves the user logged in as interested | The real sign-up form and the confirmation of the account |
-| Login criteria | #25 | The portal sends the user to Cognito and shows the email and role it receives | The real login, and that the role comes from the Cognito groups |
 
 #24 is closed without having been tried against a real Cognito: only the portal's side is tested. When `aws-scripts/cognito.sh` is replaced by AWS CDK, a temporary Cognito will be deployed for each pull request and destroyed when it is merged. Then these tests have to be reviewed, and the manual checks of the table done there.
 
