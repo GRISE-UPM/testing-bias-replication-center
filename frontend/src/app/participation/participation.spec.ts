@@ -54,21 +54,54 @@ describe('participation', () => {
   });
 
   describe('Join', () => {
-    it('shows the status of the requests of the user', async () => {
+    const open = async (mine: unknown[]) => {
       const fixture = TestBed.createComponent(Join);
-      http.expectOne('/api/participation-requests/mine').flush([{ ...REQUEST, status: 'rejected' }]);
+      http.expectOne('/api/participation-requests/mine').flush(mine);
       await fixture.whenStable();
       fixture.detectChanges();
-      const status = (fixture.nativeElement as HTMLElement).querySelector('.status');
-      expect(status?.textContent?.trim()).toBe('rejected');
+      return fixture;
+    };
+    const el = (f: { nativeElement: unknown }) => f.nativeElement as HTMLElement;
+
+    it('offers the form to someone who has not asked', async () => {
+      const f = await open([]);
+      expect(el(f).querySelector('form')).not.toBeNull();
+      expect(el(f).textContent).not.toContain('You have not asked');
     });
 
-    it('says so when the user has not asked to join', async () => {
-      const fixture = TestBed.createComponent(Join);
-      http.expectOne('/api/participation-requests/mine').flush([]);
-      await fixture.whenStable();
-      fixture.detectChanges();
-      expect((fixture.nativeElement as HTMLElement).textContent).toContain('You have not asked');
+    it('shows the status and no form while a request is pending', async () => {
+      const f = await open([REQUEST]);
+      expect(el(f).querySelector('.status')?.textContent?.trim()).toBe('pending');
+      expect(el(f).querySelector('form')).toBeNull();
+    });
+
+    it('offers the form again after a rejection and keeps showing the rejected request', async () => {
+      const f = await open([{ ...REQUEST, status: 'rejected' }]);
+      expect(el(f).querySelector('.status')?.textContent?.trim()).toBe('rejected');
+      expect(el(f).querySelector('form')).not.toBeNull();
+    });
+
+    it('sends the message and shows the new request', async () => {
+      const f = await open([]);
+      el(f).querySelector('textarea')!.value = 'let me in';
+      el(f).querySelector('form')!.dispatchEvent(new Event('submit'));
+      const post = http.expectOne('/api/participation-requests');
+      expect(post.request.body).toEqual({ message: 'let me in' });
+      post.flush(REQUEST);
+      http.expectOne('/api/participation-requests/mine').flush([REQUEST]);
+      await f.whenStable();
+      f.detectChanges();
+      expect(el(f).querySelector('.status')?.textContent?.trim()).toBe('pending');
+      expect(el(f).querySelector('form')).toBeNull();
+    });
+
+    it('shows why the request was refused', async () => {
+      const f = await open([]);
+      el(f).querySelector('form')!.dispatchEvent(new Event('submit'));
+      http.expectOne('/api/participation-requests').flush({ detail: 'You already have a pending request' }, { status: 409, statusText: 'Conflict' });
+      await f.whenStable();
+      f.detectChanges();
+      expect(el(f).querySelector('[role="alert"]')?.textContent).toContain('already have a pending request');
     });
   });
 });

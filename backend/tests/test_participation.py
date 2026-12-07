@@ -39,6 +39,48 @@ def _as(role, email="oscar@upm.es"):
     return TestClient(app)
 
 
+def test_an_interested_researcher_can_ask_to_join(session):
+    r = _as(Role.INTERESTED, "ana@uni.org").post("/api/participation-requests", json={"message": "hi"})
+    assert r.status_code == 201
+    assert (r.json()["email"], r.json()["message"], r.json()["status"]) == ("ana@uni.org", "hi", "pending")
+    rows = _as(Role.ORGANIZER).get("/api/participation-requests?status=pending").json()
+    assert [(x["email"], x["message"]) for x in rows] == [("ana@uni.org", "hi")]
+
+
+def test_the_message_is_optional_and_limited(session):
+    ana = _as(Role.INTERESTED, "ana@uni.org")
+    assert ana.post("/api/participation-requests", json={}).status_code == 201
+    bea = _as(Role.INTERESTED, "bea@uni.org")
+    assert bea.post("/api/participation-requests", json={"message": "x" * 2001}).status_code == 422
+
+
+def test_a_visitor_cannot_ask_to_join(session):
+    assert TestClient(app).post("/api/participation-requests", json={}).status_code == 401
+
+
+def test_a_researcher_cannot_have_two_open_requests(session):
+    ana = _as(Role.INTERESTED, "ana@uni.org")
+    assert ana.post("/api/participation-requests", json={}).status_code == 201
+    assert ana.post("/api/participation-requests", json={}).status_code == 409
+
+
+def test_an_approved_request_blocks_a_new_one_until_the_role_changes(session):
+    _request(session, "ana@uni.org", status="approved")
+    assert _as(Role.INTERESTED, "ana@uni.org").post("/api/participation-requests", json={}).status_code == 409
+
+
+def test_a_rejected_researcher_can_ask_again(session):
+    _request(session, "ana@uni.org", status="rejected")
+    ana = _as(Role.INTERESTED, "ana@uni.org")
+    assert ana.post("/api/participation-requests", json={}).status_code == 201
+    assert [r["status"] for r in ana.get("/api/participation-requests/mine").json()] == ["pending", "rejected"]
+
+
+def test_participants_and_organizers_do_not_ask(session):
+    for role in (Role.PARTICIPANT, Role.ORGANIZER):
+        assert _as(role).post("/api/participation-requests", json={}).status_code == 409
+
+
 def test_only_organizers_list_the_requests(session):
     _request(session)
     assert TestClient(app).get("/api/participation-requests").status_code == 401

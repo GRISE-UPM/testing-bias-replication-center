@@ -15,6 +15,10 @@ export class ParticipationService {
   private readonly http = inject(HttpClient);
   private readonly base = '/api/participation-requests';
 
+  /** An interested researcher asks to join the project (#7). */
+  create(message: string): Observable<JoinRequest> {
+    return this.http.post<JoinRequest>(this.base, { message });
+  }
   /** The requests of the current user (any logged-in user). */
   mine(): Observable<JoinRequest[]> {
     return this.http.get<JoinRequest[]>(`${this.base}/mine`);

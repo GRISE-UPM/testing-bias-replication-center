@@ -1,4 +1,4 @@
-"""Validation of participation requests by organizers (#4)."""
+"""Requests to join the project (#7) and their validation by organizers (#4)."""
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -7,13 +7,37 @@ from . import models
 from .auth import Role, User, require_role
 from .database import get_db
 from .directory import Directory, DirectoryError, get_directory
-from .schemas import DecisionIn, JoinRequestOut
+from .schemas import DecisionIn, JoinRequestIn, JoinRequestOut
 
 router = APIRouter(prefix="/api/participation-requests", tags=["participation"])
 
 
 def _out(r: models.ParticipationRequest) -> JoinRequestOut:
     return JoinRequestOut(id=r.id, email=r.email, message=r.message, status=r.status, decided_by=r.decided_by)
+
+
+@router.post("", response_model=JoinRequestOut, status_code=201)
+def create(
+    body: JoinRequestIn,
+    db: Session = Depends(get_db),
+    user: User = Depends(require_role(Role.INTERESTED)),
+):
+    """An interested researcher asks to join. Only one pending or approved request at a time (a rejected one can be repeated)."""
+    if user.role >= Role.PARTICIPANT:
+        raise HTTPException(409, "You already take part in the project")
+    existing = db.scalars(
+        select(models.ParticipationRequest).where(
+            models.ParticipationRequest.email == user.email,
+            models.ParticipationRequest.status.in_(["pending", "approved"]),
+        )
+    ).first()
+    if existing:
+        raise HTTPException(409, f"You already have a {existing.status} request")
+    req = models.ParticipationRequest(email=user.email, message=body.message)
+    db.add(req)
+    db.commit()
+    db.refresh(req)
+    return _out(req)
 
 
 @router.get("/mine", response_model=list[JoinRequestOut])

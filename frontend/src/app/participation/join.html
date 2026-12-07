@@ -1,17 +1,31 @@
 <h1>Participation</h1>
-<p class="lead">An organizer reviews every request to join the project.</p>
+<p class="lead">
+  Ask to join the project to access the replication materials and results. An organizer reviews every request.
+</p>
 
-@if (requests(); as list) {
-  @if (list.length) {
+@if (requests() !== null) {
+  @if (!open()) {
+    <form (submit)="$event.preventDefault(); submit(msg.value)">
+      <label>
+        Why do you want to join? (optional)
+        <textarea #msg rows="4" maxlength="2000"></textarea>
+      </label>
+      <button type="submit">Send request</button>
+    </form>
+  }
+  @if (error()) {
+    <p class="error" role="alert">{{ error() }}</p>
+  }
+
+  @if (requests()!.length) {
+    <h2>Your requests</h2>
     <ul data-testid="my-requests">
-      @for (r of list; track r.id) {
-        <li>
+      @for (r of requests(); track r.id) {
+        <li data-testid="my-request">
           <span class="status" [attr.data-status]="r.status">{{ r.status }}</span>
           @if (r.message) { <span class="meta">{{ r.message }}</span> }
         </li>
       }
     </ul>
-  } @else {
-    <p class="meta">You have not asked to join the project.</p>
   }
 }

@@ -1,4 +1,4 @@
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 
 class PublicStats(BaseModel):
@@ -38,6 +38,10 @@ class ExperimentOut(BaseModel):
     description: str
     papers: list[PaperOut]
     demos: list[DemoOut]
+
+
+class JoinRequestIn(BaseModel):
+    message: str = Field(default="", max_length=2000)
 
 
 class JoinRequestOut(BaseModel):

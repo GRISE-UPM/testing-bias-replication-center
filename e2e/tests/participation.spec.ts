@@ -1,4 +1,5 @@
-// Acceptance criteria of user story #4 (validate participation requests), with a substitute for Cognito.
+// Acceptance criteria of user stories #7 (request to join the project) and #4 (validate participation requests),
+// with a substitute for Cognito.
 // Assigning the role in Cognito is also replaced (see e2e_server.py); what is checked is that the portal
 // asks for it and that the researcher sees the new role once the session is renewed.
 import { Browser, Page, expect, test } from '@playwright/test';
@@ -20,6 +21,66 @@ async function organizerOnRequests(browser: Browser): Promise<Page> {
 }
 
 test.afterEach(() => resetRequests([]));
+
+const myRequests = (page: Page) => page.getByTestId('my-request');
+const form = (page: Page) => page.getByRole('button', { name: 'Send request' });
+
+test('AC22: an interested researcher can ask to join the project', async ({ page, browser }) => {
+  resetRequests([]);
+  await signIn(page, 'ana@uni.org', 'interested');
+  await page.goto('/');
+
+  await page.getByRole('link', { name: 'Participate' }).click();
+  await page.getByRole('textbox').fill('I would like to replicate it');
+  await form(page).click();
+
+  await expect(myRequests(page)).toHaveCount(1);
+  await expect(myRequests(page)).toContainText('pending');
+  await expect(myRequests(page)).toContainText('I would like to replicate it');
+
+  const organizer = await organizerOnRequests(browser);
+  await expect(requestOf(organizer, 'ana@uni.org')).toContainText('I would like to replicate it');
+});
+
+test('AC23: a researcher with a pending request cannot ask again', async ({ page }) => {
+  resetRequests([{ email: 'ana@uni.org', message: 'hi' }]);
+  await signIn(page, 'ana@uni.org', 'interested');
+
+  await page.goto('/join');
+
+  await expect(myRequests(page)).toHaveCount(1);
+  await expect(myRequests(page)).toContainText('pending');
+  await expect(page.getByRole('textbox')).toHaveCount(0);
+  await expect(form(page)).toHaveCount(0);
+});
+
+test('AC24: a rejected researcher can ask again', async ({ page }) => {
+  resetRequests([{ email: 'ana@uni.org', message: 'first', status: 'rejected' }]);
+  await signIn(page, 'ana@uni.org', 'interested');
+
+  await page.goto('/join');
+  await expect(myRequests(page)).toHaveCount(1);
+  await expect(myRequests(page)).toContainText('rejected');
+
+  await page.getByRole('textbox').fill('second try');
+  await form(page).click();
+
+  await expect(myRequests(page)).toHaveCount(2);
+  await expect(myRequests(page).first()).toContainText('pending');
+  await expect(myRequests(page).first()).toContainText('second try');
+  await expect(myRequests(page).last()).toContainText('rejected');
+  await expect(form(page)).toHaveCount(0);
+});
+
+for (const role of ['participant', 'organizer']) {
+  test(`AC25: ${role}s are not offered to participate`, async ({ page }) => {
+    await signIn(page, 'ana@uni.org', role);
+    await page.goto('/');
+
+    await expect(account(page)).toContainText(role);
+    await expect(page.getByRole('link', { name: 'Participate' })).toHaveCount(0);
+  });
+}
 
 test('AC15: an organizer sees the pending requests from the menu', async ({ page }) => {
   resetRequests([
@@ -55,7 +116,7 @@ test('AC16: approving a request makes the researcher a participant', async ({ pa
   await approvedWhileLoggedIn(page, browser);
 
   // The researcher does not log in again: moving to another page of the portal renews the session.
-  await page.getByRole('link', { name: 'Participation' }).click();
+  await page.getByRole('link', { name: 'Participate' }).click();
 
   await expect(account(page)).toContainText('participant');
   await expect(account(page)).not.toContainText('interested');
