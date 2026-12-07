@@ -39,8 +39,9 @@ test('AC1: a researcher sees only the aggregated figures', async ({ page }) => {
   // Neither the page nor the data it receives disclose individual replications.
   expect(await response.json()).toEqual({ experiments: 3, subjects: 22, institutions: 2 });
   const disclosed = [await page.content(), ...(await Promise.all(received))].join('\n');
-  for (const { title, institution } of INITIAL) {
+  for (const { title, responsible, institution } of INITIAL) {
     expect(disclosed).not.toContain(title);
+    expect(disclosed).not.toContain(responsible);
     expect(disclosed).not.toContain(institution);
   }
 
@@ -69,7 +70,7 @@ test('AC3: a researcher sees updated figures', async ({ page }) => {
   await openLandingPage(page);
   await expectFigures(page, 3, 22, 2);
 
-  addData([{ title: 'Title-R4', institution: 'Institution-C', subjects: 4 }]);
+  addData([{ title: 'Title-R4', responsible: 'Responsible-R4', institution: 'Institution-C', subjects: 4 }]);
   await page.reload();
 
   await expectFigures(page, 4, 26, 3);

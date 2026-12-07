@@ -4,7 +4,7 @@ import { Observable } from 'rxjs';
 
 /** One row of the simplified dashboard: no materials, results or repository locations. */
 export interface ReplicationSummary {
-  title: string;
+  responsible: string;
   institution: string;
   subjects: number;
 }

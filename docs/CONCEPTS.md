@@ -12,7 +12,7 @@
 
 - <a id="c-basic-dashboard"></a>**Basic dashboard**: Dashboard for researchers (see [c-researcher](https://github.com/GRISE-UPM/testing-bias-replication-centrer/blob/main/docs/CONCEPTS.md#c-researcher)). It shows only the number of experiments, subjects and participant institutions.
 
-- <a id="c-simplified-dashboard"></a>**Simplified dashboard**: Dashboard for interested researchers (see [c-interested-researcher](https://github.com/GRISE-UPM/testing-bias-replication-centrer/blob/main/docs/CONCEPTS.md#c-interested-researcher)). It lists the replications, showing the title, institution and number of subjects of each one. It does not include replication materials, results or repository locations.
+- <a id="c-simplified-dashboard"></a>**Simplified dashboard**: Dashboard for interested researchers (see [c-interested-researcher](https://github.com/GRISE-UPM/testing-bias-replication-centrer/blob/main/docs/CONCEPTS.md#c-interested-researcher)). It lists the replications, showing the responsible researcher (given when the replication is defined, see [#9](https://github.com/GRISE-UPM/testing-bias-replication-centrer/issues/9)), institution and number of subjects of each one. It does not include replication materials, results or repository locations.
 
 - <a id="c-detailed-dashboard"></a>**Detailed dashboard**: Dashboard for participant researchers (see [c-participant-researcher](https://github.com/GRISE-UPM/testing-bias-replication-centrer/blob/main/docs/CONCEPTS.md#c-participant-researcher)) who are not organizers. It shows the details of their own replications.
 

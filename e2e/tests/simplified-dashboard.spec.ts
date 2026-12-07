@@ -30,20 +30,20 @@ test('AC5: an interested researcher sees the list of replications', async ({ pag
   const response = await openAsInterested(page);
 
   await expect(page.getByTestId('replication')).toHaveCount(3);
-  for (const { title, institution, subjects } of INITIAL) {
+  for (const { responsible, institution, subjects } of INITIAL) {
     await expect(
-      page.getByTestId('replication').filter({ hasText: title }).locator('td'),
-    ).toHaveText([title, institution, String(subjects)]);
+      page.getByTestId('replication').filter({ hasText: responsible }).locator('td'),
+    ).toHaveText([responsible, institution, String(subjects)]);
   }
   await expect(accountArea(page)).toContainText('ana@uni.org');
   await expect(accountArea(page)).toContainText('interested');
 
-  // No materials, results or repository locations: the data hold only the three fields.
+  // No title, materials, results or repository locations: the data hold only the three fields.
   for (const row of await response.json()) {
-    expect(Object.keys(row).sort()).toEqual(['institution', 'subjects', 'title']);
+    expect(Object.keys(row).sort()).toEqual(['institution', 'responsible', 'subjects']);
   }
   const disclosed = [await page.content(), ...(await Promise.all(received))].join('\n').toLowerCase();
-  for (const word of ['repository', 'material', 'github.com']) {
+  for (const word of ['repository', 'material', 'github.com', ...INITIAL.map((r) => r.title.toLowerCase())]) {
     expect(disclosed).not.toContain(word);
   }
 });
@@ -63,13 +63,13 @@ test('AC7: an interested researcher sees an updated list', async ({ page }) => {
   await openAsInterested(page);
   await expect(page.getByTestId('replication')).toHaveCount(3);
 
-  addData([{ title: 'Title-R4', institution: 'Institution-C', subjects: 4 }]);
+  addData([{ title: 'Title-R4', responsible: 'Responsible-R4', institution: 'Institution-C', subjects: 4 }]);
   await page.reload();
 
   await expect(page.getByTestId('replication')).toHaveCount(4);
   await expect(
-    page.getByTestId('replication').filter({ hasText: 'Title-R4' }).locator('td'),
-  ).toHaveText(['Title-R4', 'Institution-C', '4']);
+    page.getByTestId('replication').filter({ hasText: 'Responsible-R4' }).locator('td'),
+  ).toHaveText(['Responsible-R4', 'Institution-C', '4']);
 });
 
 test('AC8: no dashboard and no error are shown when the list is unavailable', async ({ page }) => {

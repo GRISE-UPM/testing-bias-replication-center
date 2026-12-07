@@ -21,11 +21,11 @@ describe('SimplifiedDashboard', () => {
     return fixture.nativeElement as HTMLElement;
   };
 
-  it('lists each replication with its institution and number of subjects', async () => {
+  it('lists each replication with its responsible researcher, institution and number of subjects', async () => {
     const el = await open((r) =>
       r.flush([
-        { title: 'R1', institution: 'A', subjects: 10 },
-        { title: 'R2', institution: 'B', subjects: 5 },
+        { responsible: 'R1', institution: 'A', subjects: 10 },
+        { responsible: 'R2', institution: 'B', subjects: 5 },
       ]),
     );
     const rows = Array.from(el.querySelectorAll('[data-testid="replication"]')).map((tr) =>
