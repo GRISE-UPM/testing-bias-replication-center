@@ -29,4 +29,10 @@ Los IDs generados quedan en `aws-scripts/cognito.generated.env` (ignorado por gi
 
 Roles: grupo `organizer` → organizador; grupo `participant` → participante;
 cualquier otro usuario autenticado → investigador interesado.
+
+Cuando un organizador aprueba una solicitud de participacion (#4), el backend anade al usuario al grupo
+`participant` con `cognito-idp:AdminAddUserToGroup`. Para eso necesita credenciales de AWS con permiso sobre el
+User Pool (en el Learner Lab, las del propio laboratorio, exportadas en el entorno donde corre el backend).
+Sin ellas la aprobacion falla con un error 502 y la solicitud sigue pendiente. El investigador ve el nuevo rol
+cuando el portal renueva su sesion (al recargar la pagina).
 Si el Learner Lab se reinicia y cambia de cuenta, hay que ejecutar `delete` (si aplica) y `create` de nuevo.

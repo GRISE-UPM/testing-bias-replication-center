@@ -3,6 +3,11 @@
   <nav>
     @if (auth.user(); as u) {
       <a routerLink="/experiment">Experiment</a>
+      @if (u.role === 'organizer') {
+        <a routerLink="/requests">Requests</a>
+      } @else if (u.role === 'interested') {
+        <a routerLink="/join">Participation</a>
+      }
       <section class="account" aria-label="Account area">
         <span class="who"><span data-testid="account-email">{{ u.email }}</span> (<span data-testid="account-role">{{ u.role }}</span>)</span>
         <a href="/" (click)="logout($event)">Log out</a>

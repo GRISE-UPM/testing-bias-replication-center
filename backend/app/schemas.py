@@ -38,3 +38,15 @@ class ExperimentOut(BaseModel):
     description: str
     papers: list[PaperOut]
     demos: list[DemoOut]
+
+
+class JoinRequestOut(BaseModel):
+    id: int
+    email: str
+    message: str
+    status: str
+    decided_by: str | None = None
+
+
+class DecisionIn(BaseModel):
+    approve: bool

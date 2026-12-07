@@ -3,7 +3,7 @@ import { provideHttpClient, withInterceptors, HttpClient } from '@angular/common
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { Router, provideRouter } from '@angular/router';
 import { AuthConfig, AuthService } from './auth.service';
-import { authGuard } from './auth.guard';
+import { authGuard, roleGuard } from './auth.guard';
 import { authInterceptor } from './auth.interceptor';
 
 const COGNITO: AuthConfig = {
@@ -76,6 +76,49 @@ describe('auth', () => {
       expect(auth.user()).toBeNull();
       expect(auth.accessToken()).toBeNull();
       expect(go).toHaveBeenCalledWith('/');
+    });
+
+    it('the role guard lets in only users with the role or a higher one', () => {
+      const router = TestBed.inject(Router);
+      const run = (min: 'organizer' | 'participant') =>
+        TestBed.runInInjectionContext(() => roleGuard(min)({} as never, {} as never));
+      expect(router.serializeUrl(run('organizer') as never)).toBe('/login');
+      auth.user.set({ email: 'ana@uni.org', role: 'interested' });
+      expect(router.serializeUrl(run('organizer') as never)).toBe('/');
+      auth.user.set({ email: 'oscar@upm.es', role: 'organizer' });
+      expect(run('organizer')).toBe(true);
+      expect(run('participant')).toBe(true);
+    });
+
+    describe('after an approval', () => {
+      const session = (groups: string[]) =>
+        ({ access_token: 't', profile: { sub: 'a', email: 'a@uni.org', 'cognito:groups': groups } }) as never;
+      const open = async (groups: string[], requests: { status: string }[] | 'fail') => {
+        const manager = (auth as unknown as { manager: { signinSilent: () => Promise<unknown> } }).manager;
+        const renew = vi.spyOn(manager, 'signinSilent').mockResolvedValue(null);
+        (auth as unknown as { setSession: (u: never) => void }).setSession(session(groups));
+        const mine = http.match('/api/participation-requests/mine');
+        if (requests === 'fail') mine[0]?.flush('x', { status: 500, statusText: 'Error' });
+        else mine[0]?.flush(requests);
+        await Promise.resolve();
+        await Promise.resolve();
+        return renew;
+      };
+
+      it('renews the session once when an interested user has an approved request', async () => {
+        expect(await open([], [{ status: 'approved' }])).toHaveBeenCalledTimes(1);
+      });
+      it('does not renew it while the request is pending or rejected', async () => {
+        expect(await open([], [{ status: 'pending' }, { status: 'rejected' }])).not.toHaveBeenCalled();
+      });
+      it('does not ask anything of a user who already is a participant', async () => {
+        expect(await open(['participant'], [])).not.toHaveBeenCalled();
+      });
+      it('keeps the session when the requests cannot be loaded', async () => {
+        const renew = await open([], 'fail');
+        expect(renew).not.toHaveBeenCalled();
+        expect(auth.user()?.role).toBe('interested');
+      });
     });
 
     it('guard sends visitors to the login page and lets users through', () => {

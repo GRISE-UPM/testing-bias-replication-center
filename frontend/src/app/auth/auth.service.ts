@@ -5,6 +5,7 @@ import { firstValueFrom } from 'rxjs';
 import { User as OidcUser, UserManager, UserManagerSettings, WebStorageStateStore } from 'oidc-client-ts';
 
 export type Role = 'interested' | 'participant' | 'organizer';
+export const ROLE_RANK: Record<Role, number> = { interested: 1, participant: 2, organizer: 3 };
 export interface SessionUser {
   email: string;
   role: Role;
@@ -27,6 +28,7 @@ export class AuthService {
   private config: AuthConfig = { mode: 'off' };
   private manager: UserManager | null = null;
   private token: string | null = null;
+  private approvalChecked = false;
 
   readonly mode = signal<AuthConfig['mode']>('off');
   readonly user = signal<SessionUser | null>(null);
@@ -123,6 +125,22 @@ export class AuthService {
     const role: Role = groups.includes('organizer') ? 'organizer' : groups.includes('participant') ? 'participant' : 'interested';
     this.token = u.access_token;
     this.user.set({ email: u.profile.email ?? u.profile.sub, role });
+    if (role === 'interested') void this.renewIfApproved();
+  }
+
+  /**
+   * An organizer may have approved the request of this user (#4). The new group reaches the portal
+   * only in a renewed token, so the session is renewed once per page load when there is an approval.
+   */
+  private async renewIfApproved(): Promise<void> {
+    if (this.approvalChecked || !this.manager) return;
+    this.approvalChecked = true;
+    try {
+      const mine = await firstValueFrom(this.http.get<{ status: string }[]>('/api/participation-requests/mine'));
+      if (mine.some((r) => r.status === 'approved')) await this.manager.signinSilent();
+    } catch {
+      // The session stays as it is; the next login brings the new role.
+    }
   }
 
   /**

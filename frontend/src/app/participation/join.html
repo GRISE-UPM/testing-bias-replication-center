@@ -1,0 +1,17 @@
+<h1>Participation</h1>
+<p class="lead">An organizer reviews every request to join the project.</p>
+
+@if (requests(); as list) {
+  @if (list.length) {
+    <ul data-testid="my-requests">
+      @for (r of list; track r.id) {
+        <li>
+          <span class="status" [attr.data-status]="r.status">{{ r.status }}</span>
+          @if (r.message) { <span class="meta">{{ r.message }}</span> }
+        </li>
+      }
+    </ul>
+  } @else {
+    <p class="meta">You have not asked to join the project.</p>
+  }
+}
