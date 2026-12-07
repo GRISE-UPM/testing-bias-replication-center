@@ -17,7 +17,7 @@ describe('Landing', () => {
   const text = (el: HTMLElement, id: string) =>
     el.querySelector(`[data-testid="${id}"]`)?.textContent?.trim();
 
-  it('shows the three figures of the simplified dashboard', async () => {
+  it('shows the three figures of the basic dashboard', async () => {
     const fixture = TestBed.createComponent(Landing);
     http.expectOne('/api/stats').flush({ experiments: 3, subjects: 72, institutions: 3 });
     await fixture.whenStable();

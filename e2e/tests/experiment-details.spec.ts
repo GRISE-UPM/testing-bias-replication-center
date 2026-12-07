@@ -23,7 +23,7 @@ test('an interested researcher sees the experiment details and can log out', asy
   await expect(page.getByRole('link', { name: 'E2E paper' })).toBeVisible();
 
   const signOut = page.waitForRequest(`${COGNITO.domain}/logout**`);
-  await page.getByRole('button', { name: 'Log out' }).click();
+  await page.getByRole('link', { name: 'Log out' }).click();
   await signOut;
   await page.goto('/experiment');
   await expect(page).toHaveURL('/login');

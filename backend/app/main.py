@@ -8,7 +8,7 @@ from sqlalchemy.orm import Session
 from . import cognito, mail, models
 from .auth import Role, User, require_role
 from .database import Base, engine, get_db
-from .schemas import ExperimentOut, MeResponse, PublicStats
+from .schemas import ExperimentOut, PublicStats
 
 app = FastAPI(title="Replication Center API")
 
@@ -56,12 +56,6 @@ def auth_config():
             "domain": cfg.domain,
         }
     return {"mode": "off"}
-
-
-@app.get("/api/me", response_model=MeResponse)
-def me(user: User = Depends(require_role(Role.INTERESTED))) -> MeResponse:
-    """Identity and role of the current user. Requires authentication."""
-    return MeResponse(email=user.email, role=user.role.name.lower())
 
 
 def _experiment(db: Session) -> ExperimentOut:
