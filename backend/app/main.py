@@ -8,7 +8,7 @@ from sqlalchemy.orm import Session
 from . import cognito, mail, models
 from .auth import Role, User, require_role
 from .database import Base, engine, get_db
-from .schemas import ExperimentOut, PublicStats
+from .schemas import ExperimentOut, PublicStats, ReplicationOut
 
 app = FastAPI(title="Replication Center API")
 
@@ -56,6 +56,15 @@ def auth_config():
             "domain": cfg.domain,
         }
     return {"mode": "off"}
+
+
+@app.get("/api/replications", response_model=list[ReplicationOut])
+def replications(
+    db: Session = Depends(get_db), user: User = Depends(require_role(Role.INTERESTED))
+) -> list[ReplicationOut]:
+    """Replications for the simplified dashboard (#34). Requires authentication."""
+    rows = db.scalars(select(models.Replication).order_by(models.Replication.id)).all()
+    return [ReplicationOut(title=r.title, institution=r.institution, subjects=r.subjects) for r in rows]
 
 
 def _experiment(db: Session) -> ExperimentOut:
