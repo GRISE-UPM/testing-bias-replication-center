@@ -21,7 +21,7 @@ export interface ParticipationRequest {
 }
 
 function run(
-  action: 'reset' | 'add' | 'break' | 'publish' | 'requests',
+  action: 'reset' | 'add' | 'break' | 'publish' | 'unpublish' | 'requests',
   rows: (Replication | ParticipationRequest)[] = [],
 ): void {
   execFileSync(PYTHON, ['e2e_data.py', action, JSON.stringify(rows)], {
@@ -42,6 +42,9 @@ export const resetRequests = (rows: ParticipationRequest[]) => run('requests', r
 
 /** Publishes the details of a sample experiment. */
 export const publishExperiment = () => run('publish');
+
+/** Removes the details of the experiment, as if they had not been published yet. */
+export const unpublishExperiment = () => run('unpublish');
 
 /** Makes the figures unavailable by dropping the table. `resetData` repairs the database. */
 export const breakDatabase = () => run('break');

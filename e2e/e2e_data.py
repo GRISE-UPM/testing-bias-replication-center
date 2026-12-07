@@ -4,7 +4,8 @@ Usage:  DATABASE_URL=... PYTHONPATH=../backend python e2e_data.py {reset|add|pub
         DATABASE_URL=... PYTHONPATH=../backend python e2e_data.py break
 
 `reset` replaces all replications with the given ones; `add` keeps the existing ones.
-`publish` replaces the details of the experiment with sample ones.
+`publish` replaces the details of the experiment with sample ones: two papers (P1 2024, P2 2025) and one demo.
+`unpublish` removes them.
 `requests` replaces all participation requests with the given ones ({"email", "message", "status"}).
 `break` drops the table, so that the backend fails to read the figures; `reset` creates it again.
 """
@@ -19,22 +20,26 @@ if not os.getenv("DATABASE_URL"):
 from sqlalchemy import delete  # noqa: E402
 
 from app.database import Base, SessionLocal, engine  # noqa: E402
-from app.models import ExperimentDetails, Paper, ParticipationRequest, Replication  # noqa: E402
+from app.models import Demo, ExperimentDetails, Paper, ParticipationRequest, Replication  # noqa: E402
 
 
 def main(action: str, rows: str = "[]") -> None:
-    if action not in ("reset", "add", "break", "publish", "requests"):
+    if action not in ("reset", "add", "break", "publish", "unpublish", "requests"):
         sys.exit(f"Unknown action: {action}")
     if action == "break":
         Replication.__table__.drop(engine, checkfirst=True)
         return
     Base.metadata.create_all(engine)
-    if action == "publish":
+    if action in ("publish", "unpublish"):
         with SessionLocal() as db:
             db.execute(delete(ExperimentDetails))
             db.execute(delete(Paper))
-            db.add(ExperimentDetails(title="E2E experiment", summary="S", description="D"))
-            db.add(Paper(title="E2E paper", authors="A", venue="V", year=2026, url="https://example.org/p"))
+            db.execute(delete(Demo))
+            if action == "publish":
+                db.add(ExperimentDetails(title="E2E experiment", summary="E2E summary", description="E2E description"))
+                db.add(Paper(title="Paper P1", authors="A", venue="V", year=2024, url="https://example.org/p1"))
+                db.add(Paper(title="Paper P2", authors="B", venue="V", year=2025, url="https://example.org/p2"))
+                db.add(Demo(title="Demo D1", url="https://example.org/d1"))
             db.commit()
         return
     if action == "requests":
