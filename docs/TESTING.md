@@ -22,6 +22,7 @@ Amazon Cognito (decision D6) cannot be used in the automated tests: it needs AWS
 |---|---|---|---|
 | AC11, AC12 | #24 | "Register" opens the sign-up page with the right parameters; returning from Cognito leaves the user logged in as interested | The real sign-up form and the confirmation of the account |
 | AC14, AC19, AC21 | #24 | The account area is built from the session the portal keeps (email and groups of the ID token); a refused renewal or a 401 ends the session; logging out asks Cognito to sign out | The real claims of the ID token, that Cognito really refuses a disabled user, and the real sign-out |
+| AC5 to AC10, AC20 | #34 | The portal shows the list of replications instead of the figures while a session exists, and the figures again after logging out or when the session is revoked | The real login that creates the session |
 
 #24 has not been tried against a real Cognito: only the portal's side is tested. When `aws-scripts/cognito.sh` is replaced by AWS CDK, a temporary Cognito will be deployed for each pull request and destroyed when it is merged. Then these tests have to be reviewed, and the manual checks of the table done there.
 

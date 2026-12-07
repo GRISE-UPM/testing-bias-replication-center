@@ -33,3 +33,4 @@ Authentication uses Amazon Cognito (decision D6): the SPA signs in at the Cognit
 ## Implemented stories
 - [#3](https://github.com/GRISE-UPM/testing-bias-replication-center/issues/3) Basic dashboard on the landing page (`GET /api/stats`, no authentication).
 - [#1](https://github.com/GRISE-UPM/testing-bias-replication-center/issues/1) Experiment details for interested researchers (`GET /api/experiment`, `POST /api/experiment/email`). The email is only logged until Amazon SES is integrated.
+- [#34](https://github.com/GRISE-UPM/testing-bias-replication-center/issues/34) Simplified dashboard for logged-in users (`GET /api/replications`, requires authentication). Participants and organizers see it until their own dashboards exist (#39, #2).

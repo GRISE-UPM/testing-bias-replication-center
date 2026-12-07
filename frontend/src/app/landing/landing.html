@@ -6,26 +6,32 @@
   </p>
 </section>
 
-@if (stats(); as s) {
-  @if (s.experiments > 0) {
-    <section aria-labelledby="dashboard-title">
-      <h2 id="dashboard-title" class="visually-hidden">Project at a glance</h2>
-      <dl class="dashboard" data-testid="dashboard">
-        <div class="card">
-          <dd data-testid="experiments">{{ s.experiments }}</dd>
-          <dt>Experiments</dt>
-        </div>
-        <div class="card">
-          <dd data-testid="subjects">{{ s.subjects }}</dd>
-          <dt>Subjects</dt>
-        </div>
-        <div class="card">
-          <dd data-testid="institutions">{{ s.institutions }}</dd>
-          <dt>Participant institutions</dt>
-        </div>
-      </dl>
-    </section>
+<!-- The dashboard depends on who is looking: logged-in users see the simplified dashboard (#34)
+     until the detailed (participants) and complete (organizers) dashboards exist. -->
+@if (auth.user()) {
+  <app-simplified-dashboard />
+} @else {
+  @if (stats(); as s) {
+    @if (s.experiments > 0) {
+      <section aria-labelledby="dashboard-title">
+        <h2 id="dashboard-title" class="visually-hidden">Project at a glance</h2>
+        <dl class="dashboard" data-testid="dashboard">
+          <div class="card">
+            <dd data-testid="experiments">{{ s.experiments }}</dd>
+            <dt>Experiments</dt>
+          </div>
+          <div class="card">
+            <dd data-testid="subjects">{{ s.subjects }}</dd>
+            <dt>Subjects</dt>
+          </div>
+          <div class="card">
+            <dd data-testid="institutions">{{ s.institutions }}</dd>
+            <dt>Participant institutions</dt>
+          </div>
+        </dl>
+      </section>
+    }
+  } @else if (!failed()) {
+    <p class="notice">Loading project figures…</p>
   }
-} @else if (!failed()) {
-  <p class="notice">Loading project figures…</p>
 }

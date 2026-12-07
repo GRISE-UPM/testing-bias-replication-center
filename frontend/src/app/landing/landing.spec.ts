@@ -1,6 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { AuthService } from '../auth/auth.service';
 import { Landing } from './landing';
 
 describe('Landing', () => {
@@ -51,5 +52,17 @@ describe('Landing', () => {
     const req = http.expectOne('/api/stats');
     expect(req.request.headers.has('Authorization')).toBe(false);
     req.flush({ experiments: 0, subjects: 0, institutions: 0 });
+  });
+
+  it('shows the simplified dashboard instead of the basic one to a logged-in user', async () => {
+    TestBed.inject(AuthService).user.set({ email: 'ana@uni.org', role: 'interested' });
+    const fixture = TestBed.createComponent(Landing);
+    http.expectOne('/api/stats').flush({ experiments: 3, subjects: 22, institutions: 2 });
+    fixture.detectChanges(); // creates the dashboard, which then asks for the list
+    http.expectOne('/api/replications').flush([{ title: 'R1', institution: 'A', subjects: 10 }]);
+    await fixture.whenStable();
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelector('[data-testid="simplified-dashboard"]')).not.toBeNull();
+    expect(el.querySelector('[data-testid="dashboard"]')).toBeNull();
   });
 });

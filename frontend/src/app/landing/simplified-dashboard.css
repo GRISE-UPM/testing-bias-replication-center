@@ -1,0 +1,6 @@
+table { width: 100%; border-collapse: collapse; margin: 1.5rem 0; background: var(--card); border: 1px solid var(--line); border-radius: 0.75rem; }
+th, td { text-align: left; padding: 0.75rem 1rem; border-bottom: 1px solid var(--line); }
+th { color: var(--muted); font-weight: 600; }
+.number { text-align: right; }
+.notice { color: var(--muted); }
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
