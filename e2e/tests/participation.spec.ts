@@ -38,7 +38,7 @@ test('AC15: an organizer sees the pending requests from the menu', async ({ page
   await expect(page.getByText('carl@uni.org')).toHaveCount(0);
 });
 
-test('AC16: approving a request makes the researcher a participant', async ({ page, browser }) => {
+async function approvedWhileLoggedIn(page: Page, browser: Browser): Promise<void> {
   resetRequests([{ email: 'ana@uni.org', message: 'hi' }]);
   await fakeMetadata(page);
   await fakeTokens(page, 'ana@uni.org', 'participant'); // what Cognito issues once the group is assigned
@@ -49,11 +49,24 @@ test('AC16: approving a request makes the researcher a participant', async ({ pa
   const organizer = await organizerOnRequests(browser);
   await requestOf(organizer, 'ana@uni.org').getByRole('button', { name: 'Approve' }).click();
   await expect(organizer.getByTestId('request')).toHaveCount(0);
+}
 
-  // The researcher does not log in again: the portal renews the session and reads the new group.
-  await page.reload();
+test('AC16: approving a request makes the researcher a participant', async ({ page, browser }) => {
+  await approvedWhileLoggedIn(page, browser);
+
+  // The researcher does not log in again: moving to another page of the portal renews the session.
+  await page.getByRole('link', { name: 'Participation' }).click();
+
   await expect(account(page)).toContainText('participant');
   await expect(account(page)).not.toContainText('interested');
+});
+
+test('AC16: the new role is also shown when the page is reloaded', async ({ page, browser }) => {
+  await approvedWhileLoggedIn(page, browser);
+
+  await page.reload();
+
+  await expect(account(page)).toContainText('participant');
 });
 
 test('AC17: rejecting a request leaves the researcher as interested', async ({ page, browser }) => {

@@ -114,6 +114,21 @@ describe('auth', () => {
       it('does not ask anything of a user who already is a participant', async () => {
         expect(await open(['participant'], [])).not.toHaveBeenCalled();
       });
+      it('checks again on each navigation while a request is pending, and renews once it is approved', async () => {
+        const renew = await open([], [{ status: 'pending' }]);
+        expect(renew).not.toHaveBeenCalled();
+
+        const next = auth.renewIfApproved();
+        http.expectOne('/api/participation-requests/mine').flush([{ status: 'approved' }]);
+        await next;
+
+        expect(renew).toHaveBeenCalledTimes(1);
+      });
+      it('stops checking when the user has no pending request', async () => {
+        await open([], []);
+        await auth.renewIfApproved();
+        http.expectNone('/api/participation-requests/mine');
+      });
       it('keeps the session when the requests cannot be loaded', async () => {
         const renew = await open([], 'fail');
         expect(renew).not.toHaveBeenCalled();

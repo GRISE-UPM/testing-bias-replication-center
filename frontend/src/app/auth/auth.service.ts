@@ -29,6 +29,8 @@ export class AuthService {
   private manager: UserManager | null = null;
   private token: string | null = null;
   private approvalChecked = false;
+  private hasPendingRequest = false;
+  private lastRenewal = 0;
 
   readonly mode = signal<AuthConfig['mode']>('off');
   readonly user = signal<SessionUser | null>(null);
@@ -125,19 +127,25 @@ export class AuthService {
     const role: Role = groups.includes('organizer') ? 'organizer' : groups.includes('participant') ? 'participant' : 'interested';
     this.token = u.access_token;
     this.user.set({ email: u.profile.email ?? u.profile.sub, role });
-    if (role === 'interested') void this.renewIfApproved();
+    void this.renewIfApproved();
   }
 
   /**
-   * An organizer may have approved the request of this user (#4). The new group reaches the portal
-   * only in a renewed token, so the session is renewed once per page load when there is an approval.
+   * An organizer may have approved the request of this user (#4). The new group reaches the portal only
+   * in a renewed token, so the session is renewed when there is an approval: when the page loads and
+   * on each navigation while the user has a pending request. It is not tried more than once a minute.
    */
-  private async renewIfApproved(): Promise<void> {
-    if (this.approvalChecked || !this.manager) return;
+  async renewIfApproved(): Promise<void> {
+    if (this.user()?.role !== 'interested' || !this.manager) return;
+    if (this.approvalChecked && !this.hasPendingRequest) return;
     this.approvalChecked = true;
     try {
       const mine = await firstValueFrom(this.http.get<{ status: string }[]>('/api/participation-requests/mine'));
-      if (mine.some((r) => r.status === 'approved')) await this.manager.signinSilent();
+      this.hasPendingRequest = mine.some((r) => r.status === 'pending');
+      if (mine.some((r) => r.status === 'approved') && Date.now() - this.lastRenewal > 60_000) {
+        this.lastRenewal = Date.now();
+        await this.manager.signinSilent();
+      }
     } catch {
       // The session stays as it is; the next login brings the new role.
     }
