@@ -2,12 +2,10 @@
 // AWS credentials and a real mailbox, so it is replaced by a substitute that answers like the real
 // one. These tests check the portal's side only; the sign-up form and the confirmation are checked by hand.
 import { expect, Page, test } from '@playwright/test';
-import { ISSUER, fakeMetadata, groupsOf } from '../auth';
+import { fakeMetadata, fakeTokens } from '../auth';
 import { COGNITO } from '../environment';
 
 const ORIGIN = () => new URL(test.info().project.use.baseURL!).origin;
-
-const base64 = (o: object) => Buffer.from(JSON.stringify(o)).toString('base64url');
 
 /** Substitute for the Cognito pages and token endpoint used when registering. */
 async function fakeCognito(page: Page, email: string, role: string): Promise<void> {
@@ -20,22 +18,7 @@ async function fakeCognito(page: Page, email: string, role: string): Promise<voi
       headers: { location: `${ORIGIN()}/?code=e2e-code&state=${state}` },
     });
   });
-  await page.route(`${COGNITO.domain}/oauth2/token`, (route) => {
-    const now = Math.floor(Date.now() / 1000);
-    const idToken = [
-      base64({ alg: 'none' }),
-      base64({ iss: ISSUER, aud: COGNITO.clientId, sub: email, email, 'cognito:groups': groupsOf(role), iat: now, exp: now + 3600 }),
-      '',
-    ].join('.');
-    return route.fulfill({
-      json: {
-        access_token: `e2e:${email}:${role}`,
-        id_token: idToken,
-        token_type: 'Bearer',
-        expires_in: 3600,
-      },
-    });
-  });
+  await fakeTokens(page, email, role);
 }
 
 test('AC11: a visitor can start registering from the portal', async ({ page }) => {

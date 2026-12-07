@@ -19,6 +19,32 @@ export async function fakeMetadata(page: Page): Promise<void> {
   );
 }
 
+const base64 = (o: object) => Buffer.from(JSON.stringify(o)).toString('base64url');
+
+/**
+ * Substitute for the token endpoint of Cognito: it answers a code or a refresh token with the tokens
+ * of the given user. The ID token carries the groups of the role, as the real one does.
+ */
+export async function fakeTokens(page: Page, email: string, role: string): Promise<void> {
+  await page.route(`${COGNITO.domain}/oauth2/token`, (route) => {
+    const now = Math.floor(Date.now() / 1000);
+    const idToken = [
+      base64({ alg: 'none' }),
+      base64({ iss: ISSUER, aud: COGNITO.clientId, sub: email, email, 'cognito:groups': groupsOf(role), iat: now, exp: now + 3600 }),
+      '',
+    ].join('.');
+    return route.fulfill({
+      json: {
+        access_token: `e2e:${email}:${role}`,
+        id_token: idToken,
+        refresh_token: 'e2e-refresh',
+        token_type: 'Bearer',
+        expires_in: 3600,
+      },
+    });
+  });
+}
+
 /**
  * Opens the browser session that the web application keeps after signing in with Cognito.
  * The Access Token is only understood by the backend of the end-to-end tests (`e2e_server.py`);

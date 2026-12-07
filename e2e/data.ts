@@ -14,7 +14,16 @@ export const INITIAL: Replication[] = [
   { title: 'Title-R3', institution: 'Institution-B', subjects: 7 },
 ];
 
-function run(action: 'reset' | 'add' | 'break' | 'publish', rows: Replication[] = []): void {
+export interface ParticipationRequest {
+  email: string;
+  message: string;
+  status?: 'pending' | 'approved' | 'rejected';
+}
+
+function run(
+  action: 'reset' | 'add' | 'break' | 'publish' | 'requests',
+  rows: (Replication | ParticipationRequest)[] = [],
+): void {
   execFileSync(PYTHON, ['e2e_data.py', action, JSON.stringify(rows)], {
     cwd: __dirname,
     // The script uses the models of the backend.
@@ -27,6 +36,9 @@ function run(action: 'reset' | 'add' | 'break' | 'publish', rows: Replication[] 
 export const resetData = (rows: Replication[]) => run('reset', rows);
 
 export const addData = (rows: Replication[]) => run('add', rows);
+
+/** Replaces all the participation requests of the portal. */
+export const resetRequests = (rows: ParticipationRequest[]) => run('requests', rows);
 
 /** Publishes the details of a sample experiment. */
 export const publishExperiment = () => run('publish');
