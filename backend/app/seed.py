@@ -6,16 +6,16 @@ from .database import Base, SessionLocal, engine
 from .models import Demo, ExperimentDetails, Paper, Replication
 
 SAMPLE = [
-    ("Sample replication 1", "Institution A", 30),
-    ("Sample replication 2", "Institution B", 24),
-    ("Sample replication 3", "Institution C", 18),
+    ("Sample replication 1", "Sample researcher 1", "Institution A", 30),
+    ("Sample replication 2", "Sample researcher 2", "Institution B", 24),
+    ("Sample replication 3", "Sample researcher 3", "Institution C", 18),
 ]
 
 if __name__ == "__main__":
     Base.metadata.create_all(engine)
     with SessionLocal() as db:
         if db.query(Replication).count() == 0:
-            db.add_all(Replication(title=t, institution=i, subjects=s) for t, i, s in SAMPLE)
+            db.add_all(Replication(title=t, responsible=r, institution=i, subjects=s) for t, r, i, s in SAMPLE)
             db.commit()
             print(f"Loaded {len(SAMPLE)} sample replications.")
         else:

@@ -3,15 +3,16 @@ import { BACKEND_DIR, DATABASE_URL, PYTHON } from './environment';
 
 export interface Replication {
   title: string;
+  responsible: string;
   institution: string;
   subjects: number;
 }
 
 /** Initial data of the acceptance criteria. Names are distinctive so that leaks can be detected. */
 export const INITIAL: Replication[] = [
-  { title: 'Title-R1', institution: 'Institution-A', subjects: 10 },
-  { title: 'Title-R2', institution: 'Institution-A', subjects: 5 },
-  { title: 'Title-R3', institution: 'Institution-B', subjects: 7 },
+  { title: 'Title-R1', responsible: 'Responsible-R1', institution: 'Institution-A', subjects: 10 },
+  { title: 'Title-R2', responsible: 'Responsible-R2', institution: 'Institution-A', subjects: 5 },
+  { title: 'Title-R3', responsible: 'Responsible-R3', institution: 'Institution-B', subjects: 7 },
 ];
 
 export interface ParticipationRequest {

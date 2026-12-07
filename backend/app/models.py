@@ -12,6 +12,8 @@ class Replication(Base):
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     title: Mapped[str] = mapped_column(String(200))
     institution: Mapped[str] = mapped_column(String(200))
+    # The responsible researcher is given when the replication is defined (#9).
+    responsible: Mapped[str] = mapped_column(String(200), default="")
     subjects: Mapped[int] = mapped_column(Integer, default=0)
 
 

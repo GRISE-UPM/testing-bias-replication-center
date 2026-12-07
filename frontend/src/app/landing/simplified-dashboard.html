@@ -4,12 +4,12 @@
       <h2 id="replications-title" class="visually-hidden">Replications</h2>
       <table data-testid="simplified-dashboard">
         <thead>
-          <tr><th>Replication</th><th>Institution</th><th class="number">Subjects</th></tr>
+          <tr><th>Responsible researcher</th><th>Institution</th><th class="number">Subjects</th></tr>
         </thead>
         <tbody>
           @for (r of list; track $index) {
             <tr data-testid="replication">
-              <td>{{ r.title }}</td>
+              <td>{{ r.responsible }}</td>
               <td>{{ r.institution }}</td>
               <td class="number">{{ r.subjects }}</td>
             </tr>

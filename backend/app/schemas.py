@@ -12,7 +12,7 @@ class PublicStats(BaseModel):
 class ReplicationOut(BaseModel):
     """One row of the simplified dashboard (user story #34): no materials, results or repository locations."""
 
-    title: str
+    responsible: str
     institution: str
     subjects: int
 

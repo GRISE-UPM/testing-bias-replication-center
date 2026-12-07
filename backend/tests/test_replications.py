@@ -8,7 +8,9 @@ from tests.helpers import sign_in
 
 
 def _add(session, *rows):
-    session.add_all(Replication(title=t, institution=i, subjects=n) for t, i, n in rows)
+    session.add_all(
+        Replication(title=f"Title of {r}", responsible=r, institution=i, subjects=n) for r, i, n in rows
+    )
     session.commit()
 
 
@@ -23,17 +25,17 @@ def test_an_interested_researcher_gets_the_list_in_order(session):
     r = TestClient(app).get("/api/replications")
     assert r.status_code == 200
     assert r.json() == [
-        {"title": "R1", "institution": "A", "subjects": 10},
-        {"title": "R2", "institution": "A", "subjects": 5},
-        {"title": "R3", "institution": "B", "subjects": 7},
+        {"responsible": "R1", "institution": "A", "subjects": 10},
+        {"responsible": "R2", "institution": "A", "subjects": 5},
+        {"responsible": "R3", "institution": "B", "subjects": 7},
     ]
 
 
-def test_the_list_has_only_title_institution_and_subjects(session):
+def test_the_list_has_only_responsible_institution_and_subjects(session):
     _add(session, ("R1", "A", 10))
     sign_in(app, role=Role.INTERESTED)
     (row,) = TestClient(app).get("/api/replications").json()
-    assert set(row) == {"title", "institution", "subjects"}
+    assert set(row) == {"responsible", "institution", "subjects"}
 
 
 def test_the_list_is_empty_without_replications(session):

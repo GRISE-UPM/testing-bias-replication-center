@@ -59,7 +59,7 @@ describe('Landing', () => {
     const fixture = TestBed.createComponent(Landing);
     http.expectOne('/api/stats').flush({ experiments: 3, subjects: 22, institutions: 2 });
     fixture.detectChanges(); // creates the dashboard, which then asks for the list
-    http.expectOne('/api/replications').flush([{ title: 'R1', institution: 'A', subjects: 10 }]);
+    http.expectOne('/api/replications').flush([{ responsible: 'R1', institution: 'A', subjects: 10 }]);
     await fixture.whenStable();
     const el = fixture.nativeElement as HTMLElement;
     expect(el.querySelector('[data-testid="simplified-dashboard"]')).not.toBeNull();
