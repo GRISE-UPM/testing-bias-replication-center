@@ -54,3 +54,16 @@ class JoinRequestOut(BaseModel):
 
 class DecisionIn(BaseModel):
     approve: bool
+
+
+class ProfileData(BaseModel):
+    """Personal data of a researcher (user story #42). All fields are optional, with at most 100 characters."""
+
+    given_name: str = Field(default="", max_length=100)
+    family_name: str = Field(default="", max_length=100)
+    position: str = Field(default="", max_length=100)
+    university: str = Field(default="", max_length=100)
+
+
+class ProfileOut(ProfileData):
+    email: str

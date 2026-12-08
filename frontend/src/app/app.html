@@ -9,7 +9,11 @@
         <a routerLink="/join">Participate</a>
       }
       <section class="account" aria-label="Account area">
-        <span class="who"><span data-testid="account-email">{{ u.email }}</span> (<span data-testid="account-role">{{ u.role }}</span>)</span>
+        <span class="who">
+          @if (u.name) { <span data-testid="account-name">{{ u.name }}</span> }
+          <span data-testid="account-email">{{ u.email }}</span> (<span data-testid="account-role">{{ u.role }}</span>)
+        </span>
+        <a routerLink="/profile">Profile</a>
         <a href="/" (click)="logout($event)">Log out</a>
       </section>
     } @else {

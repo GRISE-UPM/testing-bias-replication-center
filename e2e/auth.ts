@@ -1,5 +1,5 @@
 import { Page } from '@playwright/test';
-import { COGNITO } from './environment';
+import { BACKEND_PORT, COGNITO } from './environment';
 
 export const ISSUER = `https://cognito-idp.${COGNITO.region}.amazonaws.com/${COGNITO.userPoolId}`;
 
@@ -23,14 +23,18 @@ const base64 = (o: object) => Buffer.from(JSON.stringify(o)).toString('base64url
 
 /**
  * Substitute for the token endpoint of Cognito: it answers a code or a refresh token with the tokens
- * of the given user. The ID token carries the groups of the role, as the real one does.
+ * of the given user. The ID token carries the groups of the role and the saved name, as the real one does.
  */
 export async function fakeTokens(page: Page, email: string, role: string): Promise<void> {
-  await page.route(`${COGNITO.domain}/oauth2/token`, (route) => {
+  await page.route(`${COGNITO.domain}/oauth2/token`, async (route) => {
     const now = Math.floor(Date.now() / 1000);
+    // The attributes of the user, as the backend of the tests keeps them (Cognito keeps them itself).
+    const saved: { given_name?: string; family_name?: string } = await fetch(`http://127.0.0.1:${BACKEND_PORT}/api/profile`, {
+      headers: { Authorization: `Bearer e2e:${email}:${role}` },
+    }).then((r) => (r.ok ? r.json() : {}));
     const idToken = [
       base64({ alg: 'none' }),
-      base64({ iss: ISSUER, aud: COGNITO.clientId, sub: email, email, 'cognito:groups': groupsOf(role), iat: now, exp: now + 3600 }),
+      base64({ iss: ISSUER, aud: COGNITO.clientId, sub: email, email, given_name: saved.given_name || undefined, family_name: saved.family_name || undefined, 'cognito:groups': groupsOf(role), iat: now, exp: now + 3600 }),
       '',
     ].join('.');
     return route.fulfill({

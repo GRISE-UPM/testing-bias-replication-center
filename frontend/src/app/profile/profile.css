@@ -1,0 +1,9 @@
+h1 { margin: 2rem 0 0.5rem; }
+.lead { color: var(--muted); max-width: 40rem; }
+form { display: grid; gap: 1rem; max-width: 32rem; margin: 1.5rem 0; }
+label { display: grid; gap: 0.25rem; }
+input { font: inherit; padding: 0.5rem; }
+input[readonly] { background: none; color: var(--muted); border: 1px solid var(--line); }
+button { padding: 0.45rem 0.9rem; font: inherit; background: var(--accent); color: white; border: 0; border-radius: 0.5rem; cursor: pointer; }
+.error { color: #b3261e; }
+.ok { color: #1a7f37; }

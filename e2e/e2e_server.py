@@ -12,7 +12,7 @@ import uvicorn
 from fastapi import Request
 
 from app.auth import Role, User, current_user
-from app.directory import get_directory
+from app.directory import Profile, get_directory
 from app.main import app
 
 
@@ -24,11 +24,21 @@ def e2e_user(request: Request) -> User | None:
     return User(email=parts[1], role=Role[parts[2].upper()])
 
 
+# The profiles are kept in memory, as Cognito keeps them as attributes of the user. They are lost when the server stops.
+PROFILES: dict[str, Profile] = {}
+
+
 class FakeDirectory:
-    """Stands in for the groups of Cognito. The roles of the tests come from their tokens, so nothing is stored."""
+    """Stands in for the groups and attributes of Cognito. The roles of the tests come from their tokens."""
 
     def add_participant(self, email: str) -> None:
         pass
+
+    def get_profile(self, email: str) -> Profile:
+        return PROFILES.get(email, Profile())
+
+    def set_profile(self, email: str, profile: Profile) -> None:
+        PROFILES[email] = profile
 
 
 if __name__ == "__main__":

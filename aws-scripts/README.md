@@ -35,4 +35,11 @@ Cuando un organizador aprueba una solicitud de participacion (#4), el backend an
 User Pool (en el Learner Lab, las del propio laboratorio, exportadas en el entorno donde corre el backend).
 Sin ellas la aprobacion falla con un error 502 y la solicitud sigue pendiente. El investigador ve el nuevo rol
 cuando el portal renueva su sesion (al recargar la pagina).
+Perfil de los investigadores (#42): nombre, apellido, cargo y universidad son atributos del usuario en
+Cognito (`given_name`, `family_name`, `custom:position` y `custom:university`); el portal no guarda copia. El
+backend los lee y los cambia con `AdminGetUser`, `AdminUpdateUserAttributes` y `AdminDeleteUserAttributes`, con las
+mismas credenciales que usa para los grupos. `create` ya crea los atributos y deja que el App Client los lea; en un
+User Pool que ya existe, ejecuta `./aws-scripts/cognito.sh profile` una vez. Los atributos personalizados no se pueden
+quitar ni renombrar despues. El nuevo nombre aparece en el area de cuenta cuando el portal renueva la sesion (el portal
+la renueva al guardar el perfil).
 Si el Learner Lab se reinicia y cambia de cuenta, hay que ejecutar `delete` (si aplica) y `create` de nuevo.
