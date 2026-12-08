@@ -9,6 +9,8 @@ export const ROLE_RANK: Record<Role, number> = { interested: 1, participant: 2, 
 export interface SessionUser {
   email: string;
   role: Role;
+  /** First and last name, when the researcher has saved both (#42); the ID token carries them. */
+  name?: string;
 }
 /** How the backend wants users to sign in (GET /api/auth-config). */
 export type AuthConfig =
@@ -126,7 +128,12 @@ export class AuthService {
     const groups = (u.profile['cognito:groups'] as string[] | undefined) ?? [];
     const role: Role = groups.includes('organizer') ? 'organizer' : groups.includes('participant') ? 'participant' : 'interested';
     this.token = u.access_token;
-    this.user.set({ email: u.profile.email ?? u.profile.sub, role });
+    const name = [u.profile.given_name, u.profile.family_name].filter(Boolean).join(' ');
+    this.user.set({
+      email: u.profile.email ?? u.profile.sub,
+      role,
+      ...(u.profile.given_name && u.profile.family_name ? { name } : {}),
+    });
     void this.renewIfApproved();
   }
 
@@ -148,6 +155,19 @@ export class AuthService {
       }
     } catch {
       // The session stays as it is; the next login brings the new role.
+    }
+  }
+
+  /**
+   * Renews the session so that the ID token carries the data the researcher has just saved (#42),
+   * without asking them to log in again. If the renewal fails the session stays as it is.
+   */
+  async renewSession(): Promise<void> {
+    if (!this.manager) return;
+    try {
+      await this.manager.signinSilent();
+    } catch {
+      // The new data show up the next time the session is renewed or the researcher logs in.
     }
   }
 

@@ -64,6 +64,19 @@ describe('auth', () => {
       expect(http.expectOne('/api/auth-config').request.headers.has('Authorization')).toBe(false);
     });
 
+    it('shows the name in the session only when the first and the last name are saved', () => {
+      const user = (profile: Record<string, string>) => {
+        (auth as unknown as { setSession(u: unknown): void }).setSession({
+          access_token: 't',
+          profile: { sub: 'ana@uni.org', email: 'ana@uni.org', ...profile },
+        });
+        return auth.user();
+      };
+      expect(user({ given_name: 'Ana', family_name: 'Pérez' })?.name).toBe('Ana Pérez');
+      expect(user({ given_name: 'Ana' })?.name).toBeUndefined();
+      expect(user({})?.name).toBeUndefined();
+    });
+
     it('ends the session when the API rejects the token', () => {
       const router = TestBed.inject(Router);
       const go = vi.spyOn(router, 'navigateByUrl').mockResolvedValue(true);

@@ -1,0 +1,39 @@
+<h1>My profile</h1>
+<p class="lead">Your personal data are shown in the portal next to your email. All of them are optional.</p>
+
+@if (data(); as d) {
+  <form (submit)="$event.preventDefault(); submit({ given_name: gn.value, family_name: fn.value, position: pos.value, university: uni.value })">
+    <label>
+      Email
+      <input type="email" [value]="email()" readonly data-testid="email" />
+    </label>
+    <label>
+      First name
+      <input #gn name="given_name" [value]="d.given_name" />
+    </label>
+    <label>
+      Last name
+      <input #fn name="family_name" [value]="d.family_name" />
+    </label>
+    <label>
+      Position
+      <input #pos name="position" [value]="d.position" />
+    </label>
+    <label>
+      University
+      <input #uni name="university" [value]="d.university" />
+    </label>
+    <div>
+      <button type="submit">Save</button>
+    </div>
+  </form>
+  @if (tooLong().length) {
+    <p class="error" role="alert">A value is too long: each field has at most {{ maxLength }} characters. Your previous data were kept.</p>
+  }
+  @if (saved()) {
+    <p class="ok" role="status">Your data were saved.</p>
+  }
+}
+@if (error()) {
+  <p class="error" role="alert">{{ error() }}</p>
+}

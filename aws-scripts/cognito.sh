@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Crea (o borra) el User Pool, el App Client y el dominio Hosted UI de Cognito
 # para el portal. Pensado para AWS Academy Learner Lab (us-east-1).
-# Uso:  ./aws-scripts/cognito.sh create | groups | organizer <correo> | show | delete
+# Uso:  ./aws-scripts/cognito.sh create | groups | organizer <correo> | profile | show | delete
 # En Windows, ejecutar desde Git Bash. No imprime credenciales.
 set -euo pipefail
 
@@ -12,6 +12,15 @@ CALLBACK="${CALLBACK_URL:-http://localhost:4200}"
 OUT="aws-scripts/cognito.generated.env"   # ignorado por git
 
 account() { aws sts get-caller-identity --query Account --output text; }
+
+# Atributos del perfil de los investigadores (#42). given_name y family_name ya existen en Cognito;
+# position y university son personalizados: se pueden anadir a un User Pool existente, pero no quitar
+# ni renombrar. El ID token solo lleva los atributos que el App Client puede leer.
+PROFILE_SCHEMA=(
+  'Name=position,AttributeDataType=String,Mutable=true,StringAttributeConstraints={MinLength=0,MaxLength=100}'
+  'Name=university,AttributeDataType=String,Mutable=true,StringAttributeConstraints={MinLength=0,MaxLength=100}'
+)
+READ_ATTRIBUTES=(email email_verified given_name family_name custom:position custom:university)
 
 pool_id() {
   aws cognito-idp list-user-pools --max-results 60 --region "$REGION" \
@@ -32,6 +41,7 @@ create() {
     --username-attributes email \
     --admin-create-user-config AllowAdminCreateUserOnly=false \
     --policies '{"PasswordPolicy":{"MinimumLength":8,"RequireUppercase":true,"RequireLowercase":true,"RequireNumbers":true,"RequireSymbols":false}}' \
+    --schema "${PROFILE_SCHEMA[@]}" \
     --query UserPool.Id --output text)
   echo "User Pool: $POOL_ID"
 
@@ -47,6 +57,7 @@ create() {
     --logout-urls "$CALLBACK" \
     --supported-identity-providers COGNITO \
     --refresh-token-validity 30 \
+    --read-attributes "${READ_ATTRIBUTES[@]}" \
     --query UserPoolClient.ClientId --output text)
   echo "App Client: $CLIENT_ID"
 
@@ -85,6 +96,32 @@ organizer() {
   echo "$EMAIL es ahora organizador. Debe cerrar sesion y volver a entrar."
 }
 
+# Prepara un User Pool que ya existe para el perfil (#42): anade los atributos personalizados y deja
+# que el App Client los lea. update-user-pool-client reemplaza toda la configuracion del cliente, por
+# eso se repiten aqui los mismos valores que en 'create'.
+profile() {
+  POOL_ID=$(pool_id)
+  [ "$POOL_ID" = "None" ] && { echo "Primero ejecuta 'create'."; exit 1; }
+  CLIENT_ID=$(aws cognito-idp list-user-pool-clients --region "$REGION" --user-pool-id "$POOL_ID" \
+    --query "UserPoolClients[?ClientName=='$CLIENT_NAME'].ClientId | [0]" --output text)
+  [ "$CLIENT_ID" = "None" ] && { echo "No se encuentra el App Client $CLIENT_NAME."; exit 1; }
+  aws cognito-idp add-custom-attributes --region "$REGION" --user-pool-id "$POOL_ID" \
+    --custom-attributes "${PROFILE_SCHEMA[@]}" \
+    && echo "Atributos personalizados creados." \
+    || echo "No se pudieron crear los atributos (si ya existen, es correcto)."
+  aws cognito-idp update-user-pool-client --region "$REGION" --user-pool-id "$POOL_ID" \
+    --client-id "$CLIENT_ID" --client-name "$CLIENT_NAME" \
+    --allowed-o-auth-flows code \
+    --allowed-o-auth-scopes openid email profile \
+    --allowed-o-auth-flows-user-pool-client \
+    --callback-urls "$CALLBACK" \
+    --logout-urls "$CALLBACK" \
+    --supported-identity-providers COGNITO \
+    --refresh-token-validity 30 \
+    --read-attributes "${READ_ATTRIBUTES[@]}" >/dev/null
+  echo "El App Client $CLIENT_ID puede leer los atributos del perfil."
+}
+
 delete() {
   POOL_ID=$(pool_id)
   [ "$POOL_ID" = "None" ] && { echo "No hay User Pool que borrar."; exit 0; }
@@ -101,7 +138,8 @@ case "${1:-}" in
   create) create ;;
   groups) groups ;;
   organizer) organizer "${2:-}" ;;
+  profile) profile ;;
   delete) delete ;;
   show) [ -f "$OUT" ] && cat "$OUT" || echo "Aun no hay configuracion generada." ;;
-  *) echo "Uso: $0 create|groups|organizer <correo>|show|delete"; exit 1 ;;
+  *) echo "Uso: $0 create|groups|organizer <correo>|profile|show|delete"; exit 1 ;;
 esac

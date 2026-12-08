@@ -18,7 +18,7 @@
 
 - <a id="c-complete-dashboard"></a>**Complete dashboard**: Dashboard for organizers (see [c-organizer](https://github.com/GRISE-UPM/testing-bias-replication-centrer/blob/main/docs/CONCEPTS.md#c-organizer)). It shows the details of all replications, a meta-analysis and its supporting data.
 
-- <a id="c-account-area"></a>**Account area**: Area at the top right of every page of the portal, shown only to users who are logged in. It shows the user's id (their email, taken from the ID token), their role and the log-out link. Researchers (see [c-researcher](https://github.com/GRISE-UPM/testing-bias-replication-centrer/blob/main/docs/CONCEPTS.md#c-researcher)) do not see it.
+- <a id="c-account-area"></a>**Account area**: Area at the top right of every page of the portal, shown only to users who are logged in. It shows the user's id (their email, taken from the ID token), their role, the log-out link and a link to their profile. If the user has saved a first name and a last name, it also shows them next to the email. Researchers (see [c-researcher](https://github.com/GRISE-UPM/testing-bias-replication-centrer/blob/main/docs/CONCEPTS.md#c-researcher)) do not see it.
 
 - <a id="c-replication-material"></a>**Replication materials**: Documents, code and scripts needed to conduct or analyze a replication.
 
