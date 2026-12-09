@@ -1,15 +1,44 @@
-"""Requests to join the project (#7) and their validation by organizers (#4)."""
-from fastapi import APIRouter, Depends, HTTPException
+"""Requests to join the project (#7), their validation by organizers (#4) and the email that tells them (#37)."""
+import logging
+
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from . import models
+from . import mail, models
 from .auth import Role, User, require_role
 from .database import get_db
 from .directory import Directory, DirectoryError, get_directory
 from .schemas import DecisionIn, JoinRequestIn, JoinRequestOut
 
 router = APIRouter(prefix="/api/participation-requests", tags=["participation"])
+log = logging.getLogger("participation")
+
+
+def notify_organizers(directory: Directory, researcher: str, message: str) -> None:
+    """Tells every organizer that a researcher asks to join (#37).
+
+    It runs after the response, so the researcher does not wait for the mail server, and it never raises:
+    if the organizers cannot be listed or a message cannot be sent, the request stays pending in the page of
+    pending requests and the researcher sees nothing.
+    """
+    try:
+        organizers = sorted({e.strip().lower(): e.strip() for e in directory.list_organizers()}.values())
+    except DirectoryError:
+        log.warning("The organizers could not be listed; nobody was told of the request of %s", researcher)
+        return
+    body = (
+        "A researcher has asked to join the project.\n\n"
+        f"Researcher: {researcher}\n"
+        + (f"Message: {message}\n" if message else "")
+        + "\nTo approve or reject the request, open the page of pending requests:\n"
+        + f"{mail.public_url()}/requests\n"
+    )
+    for to in organizers:
+        try:
+            mail.send_email(to, "Replication Center: a researcher asks to join the project", body)
+        except mail.MailError:
+            log.warning("The organizer %s was not told of the request of %s", to, researcher)
 
 
 def _out(r: models.ParticipationRequest) -> JoinRequestOut:
@@ -19,7 +48,9 @@ def _out(r: models.ParticipationRequest) -> JoinRequestOut:
 @router.post("", response_model=JoinRequestOut, status_code=201)
 def create(
     body: JoinRequestIn,
+    background: BackgroundTasks,
     db: Session = Depends(get_db),
+    directory: Directory = Depends(get_directory),
     user: User = Depends(require_role(Role.INTERESTED)),
 ):
     """An interested researcher asks to join. Only one pending or approved request at a time (a rejected one can be repeated)."""
@@ -37,6 +68,7 @@ def create(
     db.add(req)
     db.commit()
     db.refresh(req)
+    background.add_task(notify_organizers, directory, req.email, req.message)
     return _out(req)
 
 

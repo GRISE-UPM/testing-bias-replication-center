@@ -14,6 +14,9 @@ class FakeDirectory:
         self.participants: list[str] = []
         self.fail = fail
 
+    def list_organizers(self) -> list[str]:
+        return []
+
     def add_participant(self, email: str) -> None:
         if self.fail:
             raise DirectoryError("down")

@@ -36,3 +36,15 @@ Authentication uses Amazon Cognito (decision D6): the SPA signs in at the Cognit
 - [#34](https://github.com/GRISE-UPM/testing-bias-replication-center/issues/34) Simplified dashboard for logged-in users (`GET /api/replications`, requires authentication). Participants and organizers see it until their own dashboards exist (#39, #2).
 - [#4](https://github.com/GRISE-UPM/testing-bias-replication-center/issues/4) Validation of participation requests by organizers (`GET /api/participation-requests`, `POST /api/participation-requests/{id}/decision`). Approving adds the user to the Cognito group `participant` (needs AWS credentials; see `aws-scripts/README.md`). The email to the organizers is #37.
 - [#7](https://github.com/GRISE-UPM/testing-bias-replication-center/issues/7) Request to join the project (`POST /api/participation-requests`, `GET /api/participation-requests/mine`), from the option "Participate" for interested researchers. The confirmation email is #46.
+
+## Email
+
+Messages go through the SMTP server of the institution (decision [D7](ARCHITECTURE.md#d7)); `backend/app/mail.py` is the mechanism that every story that sends email reuses (#37, #36, #46, #48). `send_email` raises `MailError` when a message cannot be sent, and each story decides what that means for its user.
+
+| Variable | Meaning |
+|---|---|
+| `SMTP_SECRET_ID` | Name of an AWS Secrets Manager secret, a JSON object with `server`, `port`, `user` and `password`. It takes precedence over the following ones. |
+| `SMTP_SERVER`, `SMTP_PORT` (587), `SMTP_USER`, `SMTP_PASSWORD` | The same data, for a local test with a real account. |
+| `PUBLIC_URL` | Address of the portal, for the links in the messages (default `http://localhost:4200`). |
+
+Without any of them nothing is sent: messages are logged and kept in memory (development and tests). Connection uses port 587 with STARTTLS and authentication. To tell the organizers (#37) the portal lists the Cognito group `organizer`, so the role that runs it needs `cognito-idp:ListUsersInGroup` (and `secretsmanager:GetSecretValue` on the secret).

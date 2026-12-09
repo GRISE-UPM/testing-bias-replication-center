@@ -15,6 +15,7 @@ class DirectoryError(Exception):
 
 class Directory(Protocol):
     def add_participant(self, email: str) -> None: ...
+    def list_organizers(self) -> list[str]: ...
 
 
 class CognitoDirectory:
@@ -31,6 +32,24 @@ class CognitoDirectory:
                 UserPoolId=cfg.user_pool_id, Username=email, GroupName="participant"
             )
         except Exception as e:  # network, permissions, unknown user...
+            raise DirectoryError(str(e)) from e
+
+
+    def list_organizers(self) -> list[str]:
+        """The emails of all the users of the group ``organizer`` (story #37)."""
+        cfg = cognito.settings()
+        if cfg is None:
+            raise DirectoryError("Cognito is not configured")
+        try:
+            import boto3  # only needed here
+
+            client = boto3.client("cognito-idp", region_name=cfg.region)
+            emails: list[str] = []
+            for page in client.get_paginator("list_users_in_group").paginate(UserPoolId=cfg.user_pool_id, GroupName="organizer"):
+                for user in page["Users"]:
+                    emails += [a["Value"] for a in user.get("Attributes", []) if a["Name"] == "email"]
+            return emails
+        except Exception as e:
             raise DirectoryError(str(e)) from e
 
 
