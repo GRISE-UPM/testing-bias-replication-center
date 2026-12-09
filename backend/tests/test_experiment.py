@@ -5,6 +5,7 @@ from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
 from app import mail
+from app.auth import Role
 from app.database import Base, get_db
 from app.main import app
 from app.models import Demo, ExperimentDetails, Paper
@@ -77,3 +78,14 @@ def test_visitor_cannot_request_email(db):
     publish(db)
     assert TestClient(app).post("/api/experiment/email").status_code == 401
     assert mail.outbox == []
+
+
+def test_a_failed_email_of_the_experiment_details_is_reported(db, monkeypatch):
+    publish(db)
+    sign_in(app, "ana@uni.org", Role.INTERESTED)
+
+    def broken(to, subject, body):
+        raise mail.MailError("smtp down")
+
+    monkeypatch.setattr(mail, "send_email", broken)
+    assert TestClient(app).post("/api/experiment/email").status_code == 502

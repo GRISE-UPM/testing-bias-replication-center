@@ -103,5 +103,8 @@ def email_experiment(
     lines = [e.title, "", e.summary, "", e.description, "", "Papers:"]
     lines += [f"- {p.title} ({p.authors}, {p.venue}, {p.year}) {p.url}" for p in e.papers]
     lines += ["", "Demos:"] + [f"- {d.title} {d.url}" for d in e.demos]
-    mail.send_email(user.email, f"Replication Center: {e.title}", "\n".join(lines))
+    try:
+        mail.send_email(user.email, f"Replication Center: {e.title}", "\n".join(lines))
+    except mail.MailError:
+        raise HTTPException(502, "The email could not be sent; try again later") from None
     return {"status": "queued"}
