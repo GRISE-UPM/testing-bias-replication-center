@@ -43,6 +43,11 @@ def portal(monkeypatch):
     db.close()
 
 
+def to_organizers():
+    """The messages that went to organizers (the researcher gets their own, see #46)."""
+    return [m for m in mail.outbox if m.to != "r@uni.org"]
+
+
 def ask(message="Please let me join", email="r@uni.org"):
     sign_in(app, email, Role.INTERESTED)
     return TestClient(app).post("/api/participation-requests", json={"message": message})
@@ -50,18 +55,18 @@ def ask(message="Please let me join", email="r@uni.org"):
 
 def test_ac37_every_organizer_receives_one_email(portal):
     assert ask().status_code == 201
-    assert sorted(m.to for m in mail.outbox) == ["o1@upm.es", "o2@upm.es"]
+    assert sorted(m.to for m in to_organizers()) == ["o1@upm.es", "o2@upm.es"]
 
 
 def test_ac37_an_organizer_listed_twice_receives_one_email(portal):
     portal.organizers = ["o1@upm.es", "O1@upm.es", "o2@upm.es"]
     ask()
-    assert len(mail.outbox) == 2
+    assert len(to_organizers()) == 2
 
 
 def test_ac38_the_email_shows_the_researcher_and_links_to_the_pending_requests(portal):
     ask(message="I teach software testing")
-    body = mail.outbox[0].body
+    body = to_organizers()[0].body
     assert "r@uni.org" in body
     assert "I teach software testing" in body
     assert "https://portal.example.org/requests" in body
@@ -70,7 +75,7 @@ def test_ac38_the_email_shows_the_researcher_and_links_to_the_pending_requests(p
 
 def test_the_message_of_the_researcher_is_optional_in_the_email(portal):
     ask(message="")
-    assert "Message:" not in mail.outbox[0].body
+    assert "Message:" not in to_organizers()[0].body
 
 
 def test_ac39_a_failed_email_does_not_lose_the_request(portal, monkeypatch):
@@ -95,14 +100,14 @@ def test_ac39_one_failing_organizer_does_not_stop_the_others(portal, monkeypatch
 
     monkeypatch.setattr(mail, "send_email", flaky)
     assert ask().status_code == 201
-    assert sent == ["o2@upm.es"]
+    assert [t for t in sent if t != "r@uni.org"] == ["o2@upm.es"]
 
 
 def test_ac39_without_a_list_of_organizers_the_request_is_still_registered(portal):
     portal.fail = True
     r = ask()
     assert r.status_code == 201 and r.json()["status"] == "pending"
-    assert mail.outbox == []
+    assert to_organizers() == []
 
 
 # --- SMTP delivery (D7) ---------------------------------------------------------------------------------
@@ -218,5 +223,36 @@ def test_the_stub_keeps_only_the_last_messages(smtp):
     mail.outbox.clear()
     for i in range(250):
         mail.send_email("a@x.org", str(i), "B")
-    assert len(mail.outbox) == 200 and mail.outbox[-1].subject == "249"
+    assert len(to_organizers()) == 200 and mail.outbox[-1].subject == "249"
     mail.outbox.clear()
+
+
+# --- Confirmation to the researcher (#46) ----------------------------------------------------------------
+
+
+def test_ac40_the_researcher_receives_one_confirmation_at_their_email(portal):
+    assert ask(email="r@uni.org").status_code == 201
+    mine = [m for m in mail.outbox if m.to == "r@uni.org"]
+    assert len(mine) == 1
+    assert "received" in mine[0].body
+    assert "https://portal.example.org/join" in mine[0].body
+
+
+def test_ac40_a_refused_request_sends_no_confirmation(portal):
+    assert ask().status_code == 201
+    mail.outbox.clear()
+    assert ask().status_code == 409  # already pending
+    assert mail.outbox == []
+
+
+def test_ac41_a_failed_confirmation_does_not_lose_the_request(portal, monkeypatch):
+    def only_organizers(to, subject, body):
+        if to == "r@uni.org":
+            raise mail.MailError("rejected")
+
+    monkeypatch.setattr(mail, "send_email", only_organizers)
+    r = ask()
+    assert r.status_code == 201 and r.json()["status"] == "pending"
+    sign_in(app, "o1@upm.es", Role.ORGANIZER)
+    pending = TestClient(app).get("/api/participation-requests?status=pending").json()
+    assert [p["email"] for p in pending] == ["r@uni.org"]

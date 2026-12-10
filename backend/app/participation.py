@@ -15,6 +15,20 @@ router = APIRouter(prefix="/api/participation-requests", tags=["participation"])
 log = logging.getLogger("participation")
 
 
+def confirm_to_researcher(email: str) -> None:
+    """Tells the researcher that the request was received (#46). Like the notice to the organizers, it runs
+    after the response and never raises: if the message cannot be sent, the request stays pending."""
+    body = (
+        "Your request to join the project has been received.\n\n"
+        "An organizer will review it, and you will see its status in the portal:\n"
+        f"{mail.public_url()}/join\n"
+    )
+    try:
+        mail.send_email(email, "Replication Center: we received your request to join", body)
+    except mail.MailError:
+        log.warning("The confirmation of the request could not be sent to %s", email)
+
+
 def notify_organizers(directory: Directory, researcher: str, message: str) -> None:
     """Tells every organizer that a researcher asks to join (#37).
 
@@ -68,6 +82,7 @@ def create(
     db.add(req)
     db.commit()
     db.refresh(req)
+    background.add_task(confirm_to_researcher, req.email)
     background.add_task(notify_organizers, directory, req.email, req.message)
     return _out(req)
 

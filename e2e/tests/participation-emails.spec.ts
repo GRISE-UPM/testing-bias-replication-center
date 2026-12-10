@@ -1,4 +1,5 @@
-// Acceptance criteria of user story #37 (email to the organizers when a researcher asks to join).
+// Acceptance criteria of user stories #37 (email to the organizers when a researcher asks to join) and #46
+// (confirmation to the researcher).
 // The sending of email is replaced (see e2e_server.py): the messages are read back from a test-only route.
 import { APIRequestContext, Page, expect, test } from '@playwright/test';
 import { signIn } from '../auth';
@@ -17,6 +18,8 @@ const setMail = (request: APIRequestContext, fail: boolean) =>
   request.put(`${backend}/e2e/mail-failure?fail=${fail}`);
 const outbox = async (request: APIRequestContext): Promise<Sent[]> =>
   (await request.get(`${backend}/e2e/outbox`)).json();
+const toOrganizers = async (request: APIRequestContext) =>
+  (await outbox(request)).filter((m) => m.to !== 'r@uni.org');
 
 async function askToJoin(page: Page) {
   await signIn(page, 'r@uni.org', 'interested');
@@ -38,7 +41,7 @@ test('AC37: each organizer receives one email when a researcher asks to join', a
   await askToJoin(page);
   await expect(page.getByTestId('my-request')).toContainText('pending');
 
-  await expect.poll(async () => (await outbox(request)).map((m) => m.to).sort()).toEqual([
+  await expect.poll(async () => (await toOrganizers(request)).map((m) => m.to).sort()).toEqual([
     'o1@upm.es',
     'o2@upm.es',
   ]);
@@ -50,8 +53,8 @@ test('AC38: the email shows the email of the researcher and links to the pending
 }) => {
   await askToJoin(page);
 
-  await expect.poll(async () => (await outbox(request)).length).toBe(2);
-  const [first] = await outbox(request);
+  await expect.poll(async () => (await toOrganizers(request)).length).toBe(2);
+  const [first] = await toOrganizers(request);
   expect(first.body).toContain('r@uni.org');
   expect(first.body).toMatch(/https?:\/\/\S+\/requests/);
 });
@@ -74,4 +77,20 @@ test('AC39: if the email cannot be sent, the request is pending and the research
   await signIn(organizer, 'oscar@upm.es', 'organizer');
   await organizer.goto('/requests');
   await expect(organizer.getByTestId('request').filter({ hasText: 'r@uni.org' })).toBeVisible();
+});
+
+test('AC40: the researcher receives one confirmation at the email of their identity', async ({ page, request }) => {
+  await askToJoin(page);
+
+  await expect.poll(async () => (await outbox(request)).filter((m) => m.to === 'r@uni.org').length).toBe(1);
+  const mine = (await outbox(request)).find((m) => m.to === 'r@uni.org')!;
+  expect(mine.body).toContain('received');
+});
+
+test('AC41: a failed email does not lose the request', async ({ page, request }) => {
+  await setMail(request, true);
+  await askToJoin(page);
+
+  await expect(page.getByTestId('my-request')).toContainText('pending');
+  expect(await outbox(request)).toEqual([]);
 });
