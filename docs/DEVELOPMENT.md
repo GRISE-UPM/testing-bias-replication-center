@@ -48,3 +48,13 @@ Messages go through the SMTP server of the institution (decision [D7](ARCHITECTU
 | `PUBLIC_URL` | Address of the portal, for the links in the messages (default `http://localhost:4200`). |
 
 Without any of them nothing is sent: messages are logged and kept in memory (development and tests). Connection uses port 587 with STARTTLS and authentication. To tell the organizers (#37) the portal lists the Cognito group `organizer`, so the role that runs it needs `cognito-idp:ListUsersInGroup` (and `secretsmanager:GetSecretValue` on the secret).
+
+### Confirmation of the registration and drop-out link (#36)
+
+Cognito does not tell the portal that someone registered, so the portal learns it the first time the person signs in: the frontend calls `POST /api/account/welcome` when a session starts and the first call of each account sends the confirmation (a message that fails is tried again at the next sign-in). The link is `PUBLIC_URL/dropout?email=...&token=...`; the token is signed with HMAC-SHA256, holds the email and an expiry of 30 days, and works only for that email. Opening the link needs no login (`POST /api/account/dropout`): it deletes the account in Cognito and every row of the portal about it. An account that belongs to a group (participant or organizer) is not deleted by a link.
+
+| Variable | Meaning |
+|---|---|
+| `TOKEN_SECRET` | Secret that signs the links. **Set it in any deployment**: without it a secret that lasts only one process is used, and the links sent before a restart stop working. |
+
+The role that runs the backend also needs `cognito-idp:AdminListGroupsForUser` and `cognito-idp:AdminDeleteUser`.

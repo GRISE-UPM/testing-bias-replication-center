@@ -2,6 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
+import { AccountService } from '../account/account.service';
 import { User as OidcUser, UserManager, UserManagerSettings, WebStorageStateStore } from 'oidc-client-ts';
 
 export type Role = 'interested' | 'participant' | 'organizer';
@@ -25,6 +26,8 @@ export type AuthConfig =
 export class AuthService {
   private readonly http = inject(HttpClient);
   private readonly router = inject(Router);
+  private readonly account = inject(AccountService);
+  private welcomedFor = '';
   private config: AuthConfig = { mode: 'off' };
   private manager: UserManager | null = null;
   private token: string | null = null;
@@ -127,7 +130,19 @@ export class AuthService {
     const role: Role = groups.includes('organizer') ? 'organizer' : groups.includes('participant') ? 'participant' : 'interested';
     this.token = u.access_token;
     this.user.set({ email: u.profile.email ?? u.profile.sub, role });
+    this.welcome();
     void this.renewIfApproved();
+  }
+
+  /**
+   * Tells the portal that this account has a session, once per account and page load: the first time it
+   * happens the portal sends the confirmation with the drop-out link (#36). A failure is not shown.
+   */
+  private welcome(): void {
+    const email = this.user()?.email;
+    if (!email || email === this.welcomedFor) return;
+    this.welcomedFor = email;
+    this.account.welcome().subscribe({ error: () => (this.welcomedFor = '') });
   }
 
   /**
@@ -160,6 +175,13 @@ export class AuthService {
     this.clearSession();
     void this.manager?.removeUser();
     void this.router.navigateByUrl('/');
+  }
+
+  /** Forgets the session without leaving the page: its account was deleted (#36). */
+  forgetSession(): void {
+    if (!this.user()) return;
+    this.clearSession();
+    void this.manager?.removeUser();
   }
 
   private clearSession(): void {

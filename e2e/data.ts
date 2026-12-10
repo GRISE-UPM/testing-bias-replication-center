@@ -22,7 +22,7 @@ export interface ParticipationRequest {
 }
 
 function run(
-  action: 'reset' | 'add' | 'break' | 'publish' | 'unpublish' | 'requests',
+  action: 'reset' | 'add' | 'break' | 'publish' | 'unpublish' | 'requests' | 'accounts',
   rows: (Replication | ParticipationRequest)[] = [],
 ): void {
   execFileSync(PYTHON, ['e2e_data.py', action, JSON.stringify(rows)], {
@@ -40,6 +40,9 @@ export const addData = (rows: Replication[]) => run('add', rows);
 
 /** Replaces all the participation requests of the portal. */
 export const resetRequests = (rows: ParticipationRequest[]) => run('requests', rows);
+
+/** Forgets which accounts were sent the confirmation of the registration, so that the next sign-in sends it. */
+export const resetAccounts = () => run('accounts');
 
 /** Publishes the details of a sample experiment. */
 export const publishExperiment = () => run('publish');

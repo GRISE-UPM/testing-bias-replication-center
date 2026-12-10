@@ -5,13 +5,14 @@ from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import distinct, func, select
 from sqlalchemy.orm import Session
 
-from . import cognito, mail, models, participation
+from . import cognito, dropout, mail, models, participation
 from .auth import Role, User, require_role
 from .database import Base, engine, get_db
 from .schemas import ExperimentOut, PublicStats, ReplicationOut
 
 app = FastAPI(title="Replication Center API")
 app.include_router(participation.router)
+app.include_router(dropout.router)
 
 app.add_middleware(
     CORSMiddleware,

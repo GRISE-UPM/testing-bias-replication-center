@@ -5,7 +5,7 @@ identifies the user, so that the substitute exists only in the tests.
 It accepts the token ``e2e:<email>:<role>`` and listens only on this computer.
 It also replaces the user directory, so that approving a request never calls AWS, and the sending of
 email: messages are kept in memory and read through ``/e2e/outbox``, and ``/e2e/mail-failure`` makes
-the next ones fail (story #37). These routes exist only in this launcher.
+the next ones fail (stories #37, #46 and #36), and ``/e2e/deleted`` forgets the deleted accounts. These routes exist only in this launcher.
 """
 import os
 import sys
@@ -24,10 +24,13 @@ def e2e_user(request: Request) -> User | None:
     parts = token.split(":")
     if scheme != "Bearer" or len(parts) != 3 or parts[0] != "e2e":
         return None
+    if parts[1] in deleted:
+        return None  # Cognito rejects an account that was deleted
     return User(email=parts[1], role=Role[parts[2].upper()])
 
 
 ORGANIZERS = ["o1@upm.es", "o2@upm.es"]
+deleted: set[str] = set()  # accounts that Cognito no longer knows (story #36)
 sent: list[dict] = []
 mail_state = {"fail": False}
 
@@ -47,6 +50,9 @@ class FakeDirectory:
     def list_organizers(self) -> list[str]:
         return list(ORGANIZERS)
 
+    def delete_user(self, email: str) -> None:
+        deleted.add(email)
+
 
 if __name__ == "__main__":
     # Refuse to run against a database that was not chosen explicitly.
@@ -59,6 +65,11 @@ if __name__ == "__main__":
     @app.get("/e2e/outbox")
     def outbox():
         return sent
+
+    @app.delete("/e2e/deleted")
+    def forget_deleted():
+        deleted.clear()
+        return {"deleted": 0}
 
     @app.put("/e2e/mail-failure")
     def mail_failure(fail: bool, clear: bool = True):

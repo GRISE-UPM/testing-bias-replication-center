@@ -1,0 +1,15 @@
+<h1>Drop out</h1>
+@switch (state()) {
+  @case ('working') {
+    <p class="lead">Deleting your account…</p>
+  }
+  @case ('done') {
+    <p class="lead" data-testid="dropped-out" role="status">
+      You have dropped out. Your account and your data in the portal have been deleted. To come back, register again.
+    </p>
+  }
+  @case ('error') {
+    <p class="error" role="alert" data-testid="dropout-error">{{ message() }}</p>
+  }
+}
+<p><a routerLink="/">Back to the landing page</a></p>

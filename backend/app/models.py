@@ -64,3 +64,11 @@ class ParticipationRequest(Base):
     message: Mapped[str] = mapped_column(String(2000), default="")
     status: Mapped[str] = mapped_column(String(20), default="pending")  # pending | approved | rejected
     decided_by: Mapped[str | None] = mapped_column(String(200), nullable=True)
+
+
+class WelcomedAccount(Base):
+    """Accounts that were sent the confirmation of the registration (#36). The row is deleted when the account drops out."""
+
+    __tablename__ = "welcomed_accounts"
+
+    email: Mapped[str] = mapped_column(String(200), primary_key=True)

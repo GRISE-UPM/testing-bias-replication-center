@@ -1,5 +1,6 @@
 import { Routes } from '@angular/router';
 import { authGuard, roleGuard } from './auth/auth.guard';
+import { Dropout } from './account/dropout';
 import { Experiment } from './experiment/experiment';
 import { Landing } from './landing/landing';
 import { Login } from './login/login';
@@ -9,6 +10,7 @@ import { Requests } from './participation/requests';
 export const routes: Routes = [
   { path: '', component: Landing },
   { path: 'login', component: Login },
+  { path: 'dropout', component: Dropout },
   { path: 'experiment', component: Experiment, canActivate: [authGuard] },
   { path: 'join', component: Join, canActivate: [authGuard] },
   { path: 'requests', component: Requests, canActivate: [roleGuard('organizer')] },
