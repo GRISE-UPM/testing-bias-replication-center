@@ -7,6 +7,7 @@ Usage:  DATABASE_URL=... PYTHONPATH=../backend python e2e_data.py {reset|add|pub
 `publish` replaces the details of the experiment with sample ones: two papers (P1 2024, P2 2025) and one demo.
 `unpublish` removes them.
 `requests` replaces all participation requests with the given ones ({"email", "message", "status"}).
+`accounts` forgets which accounts were sent the confirmation of the registration (#36).
 `break` drops the table, so that the backend fails to read the figures; `reset` creates it again.
 """
 import json
@@ -20,16 +21,21 @@ if not os.getenv("DATABASE_URL"):
 from sqlalchemy import delete  # noqa: E402
 
 from app.database import Base, SessionLocal, engine  # noqa: E402
-from app.models import Demo, ExperimentDetails, Paper, ParticipationRequest, Replication  # noqa: E402
+from app.models import Demo, ExperimentDetails, Paper, ParticipationRequest, Replication, WelcomedAccount  # noqa: E402
 
 
 def main(action: str, rows: str = "[]") -> None:
-    if action not in ("reset", "add", "break", "publish", "unpublish", "requests"):
+    if action not in ("reset", "add", "break", "publish", "unpublish", "requests", "accounts"):
         sys.exit(f"Unknown action: {action}")
     if action == "break":
         Replication.__table__.drop(engine, checkfirst=True)
         return
     Base.metadata.create_all(engine)
+    if action == "accounts":
+        with SessionLocal() as db:
+            db.execute(delete(WelcomedAccount))
+            db.commit()
+        return
     if action in ("publish", "unpublish"):
         with SessionLocal() as db:
             db.execute(delete(ExperimentDetails))

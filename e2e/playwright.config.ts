@@ -28,6 +28,8 @@ export default defineConfig({
         DATABASE_URL,
         PYTHONPATH: BACKEND_DIR,
         AUTH_MODE: 'cognito',
+        PUBLIC_URL: `http://localhost:${FRONTEND_PORT}`,
+        TOKEN_SECRET: 'e2e-secret',
         COGNITO_REGION: COGNITO.region,
         COGNITO_USER_POOL_ID: COGNITO.userPoolId,
         COGNITO_CLIENT_ID: COGNITO.clientId,

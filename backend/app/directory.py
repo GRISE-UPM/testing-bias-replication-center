@@ -13,9 +13,14 @@ class DirectoryError(Exception):
     """The directory could not be changed."""
 
 
+class AccountInUse(DirectoryError):
+    """The account belongs to a group (participant or organizer), so a drop-out link may not delete it."""
+
+
 class Directory(Protocol):
     def add_participant(self, email: str) -> None: ...
     def list_organizers(self) -> list[str]: ...
+    def delete_user(self, email: str) -> None: ...
 
 
 class CognitoDirectory:
@@ -49,6 +54,29 @@ class CognitoDirectory:
                 for user in page["Users"]:
                     emails += [a["Value"] for a in user.get("Attributes", []) if a["Name"] == "email"]
             return emails
+        except Exception as e:
+            raise DirectoryError(str(e)) from e
+
+
+    def delete_user(self, email: str) -> None:
+        """Deletes an account that belongs to no group (story #36). An account that does not exist counts as deleted,
+        so opening the link twice is harmless."""
+        cfg = cognito.settings()
+        if cfg is None:
+            raise DirectoryError("Cognito is not configured")
+        try:
+            import boto3  # only needed here
+
+            client = boto3.client("cognito-idp", region_name=cfg.region)
+            try:
+                groups = client.admin_list_groups_for_user(UserPoolId=cfg.user_pool_id, Username=email)["Groups"]
+            except client.exceptions.UserNotFoundException:
+                return
+            if groups:
+                raise AccountInUse(email)
+            client.admin_delete_user(UserPoolId=cfg.user_pool_id, Username=email)
+        except AccountInUse:
+            raise
         except Exception as e:
             raise DirectoryError(str(e)) from e
 

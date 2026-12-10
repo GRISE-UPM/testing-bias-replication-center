@@ -27,6 +27,9 @@ class FakeDirectory:
     def add_participant(self, email):
         pass
 
+    def delete_user(self, email):
+        pass
+
 
 @pytest.fixture()
 def portal(monkeypatch):

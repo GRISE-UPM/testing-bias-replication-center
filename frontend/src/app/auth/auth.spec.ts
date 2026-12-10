@@ -136,6 +136,34 @@ describe('auth', () => {
       });
     });
 
+    describe('confirmation of the registration (#36)', () => {
+      const start = (email = 'a@uni.org') =>
+        (auth as unknown as { setSession: (u: never) => void }).setSession({
+          access_token: 't',
+          profile: { sub: 's', email, 'cognito:groups': ['organizer'] },
+        } as never);
+
+      it('tells the portal once per account, even when the session is renewed', () => {
+        start();
+        http.expectOne('/api/account/welcome').flush({ status: 'sent' });
+        start();
+        http.expectNone('/api/account/welcome');
+      });
+      it('tells the portal again when another account signs in', () => {
+        start('a@uni.org');
+        http.expectOne('/api/account/welcome').flush({ status: 'sent' });
+        start('b@uni.org');
+        http.expectOne('/api/account/welcome').flush({ status: 'sent' });
+      });
+      it('shows nothing when it fails and tries again at the next session', () => {
+        start();
+        http.expectOne('/api/account/welcome').flush('x', { status: 500, statusText: 'Error' });
+        expect(auth.user()?.email).toBe('a@uni.org');
+        start();
+        http.expectOne('/api/account/welcome').flush({ status: 'sent' });
+      });
+    });
+
     it('guard sends visitors to the login page and lets users through', () => {
       expect(TestBed.inject(Router).serializeUrl(runGuard() as never)).toBe('/login');
       auth.user.set({ email: 'ana@uni.org', role: 'interested' });
