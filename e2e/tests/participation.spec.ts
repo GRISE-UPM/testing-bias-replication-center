@@ -151,7 +151,7 @@ for (const role of ['interested', 'participant']) {
 
     await expect(page.getByRole('link', { name: 'Requests' })).toHaveCount(0);
     await page.goto('/requests');
-    await expect(page).toHaveURL('/');
+    await expect(page.getByTestId('unauthorized')).toBeVisible();
 
     const api = await page.request.get('/api/participation-requests', {
       headers: { Authorization: `Bearer e2e:ana@uni.org:${role}` },

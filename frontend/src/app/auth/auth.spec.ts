@@ -3,7 +3,7 @@ import { provideHttpClient, withInterceptors, HttpClient } from '@angular/common
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { Router, provideRouter } from '@angular/router';
 import { AuthConfig, AuthService } from './auth.service';
-import { authGuard, roleGuard } from './auth.guard';
+import { authGuard, onlyRolesGuard, roleGuard } from './auth.guard';
 import { authInterceptor } from './auth.interceptor';
 
 const COGNITO: AuthConfig = {
@@ -82,9 +82,9 @@ describe('auth', () => {
       const router = TestBed.inject(Router);
       const run = (min: 'organizer' | 'participant') =>
         TestBed.runInInjectionContext(() => roleGuard(min)({} as never, {} as never));
-      expect(router.serializeUrl(run('organizer') as never)).toBe('/login');
-      auth.user.set({ email: 'ana@uni.org', role: 'interested' });
       expect(router.serializeUrl(run('organizer') as never)).toBe('/');
+      auth.user.set({ email: 'ana@uni.org', role: 'interested' });
+      expect(router.serializeUrl(run('organizer') as never)).toBe('/unauthorized');
       auth.user.set({ email: 'oscar@upm.es', role: 'organizer' });
       expect(run('organizer')).toBe(true);
       expect(run('participant')).toBe(true);
@@ -136,8 +136,20 @@ describe('auth', () => {
       });
     });
 
-    it('guard sends visitors to the login page and lets users through', () => {
-      expect(TestBed.inject(Router).serializeUrl(runGuard() as never)).toBe('/login');
+    it('the guard of exact roles lets in only those roles, not the ones above them', () => {
+      const router = TestBed.inject(Router);
+      const run = () => TestBed.runInInjectionContext(() => onlyRolesGuard('interested')({} as never, {} as never));
+      expect(router.serializeUrl(run() as never)).toBe('/');
+      auth.user.set({ email: 'ana@uni.org', role: 'interested' });
+      expect(run()).toBe(true);
+      auth.user.set({ email: 'pau@uni.org', role: 'participant' });
+      expect(router.serializeUrl(run() as never)).toBe('/unauthorized');
+      auth.user.set({ email: 'oscar@upm.es', role: 'organizer' });
+      expect(router.serializeUrl(run() as never)).toBe('/unauthorized');
+    });
+
+    it('guard sends visitors to the landing page and lets users through', () => {
+      expect(TestBed.inject(Router).serializeUrl(runGuard() as never)).toBe('/');
       auth.user.set({ email: 'ana@uni.org', role: 'interested' });
       expect(runGuard()).toBe(true);
     });
